@@ -1,0 +1,381 @@
+{
+  "alert": null,
+  "apiExposed": false,
+  "canvasVersion": 2,
+  "configurations": [
+    {
+      "cooldownPeriod": 60,
+      "id": "2012f8bb-1386-4042-b93e-dfe479fd11a4",
+      "versionMajor": 1,
+      "versionMinor": 4
+    },
+    {
+      "cooldownPeriod": null,
+      "id": "a2b1d9cc-d97a-4f3b-b180-f23016a9fb19",
+      "versionMajor": 1,
+      "versionMinor": 4
+    },
+    {
+      "cooldownPeriod": 60,
+      "id": "c53acb98-b506-4623-adf5-ff4a9c6a1527",
+      "versionMajor": 1,
+      "versionMinor": 4
+    },
+    {
+      "cooldownPeriod": null,
+      "id": "7229e3d7-93a7-4b7c-8d24-130de9914701",
+      "versionMajor": 1,
+      "versionMinor": 4
+    },
+    {
+      "cooldownPeriod": 60,
+      "id": "7228b277-70e5-4c66-9c45-2e424134c594",
+      "versionMajor": 1,
+      "versionMinor": 4
+    },
+    {
+      "cooldownPeriod": null,
+      "id": "a01dafee-f9fc-49d5-9e7d-909717bf89e5",
+      "versionMajor": 1,
+      "versionMinor": 4
+    }
+  ],
+  "counters": {
+    "capsules": 0,
+    "steps": 2,
+    "subFlows": 1
+  },
+  "dependencies": null,
+  "description": "5. Pipeline que faz a busca do protocolo da recepção do arquivo enviado para a registradora.",
+  "disabled": false,
+  "draft": false,
+  "flowSpec": {
+    "1acf8997-6df9-49d9-9b4a-411d341997a9-onExceptionTrack": [
+      {
+        "id": "8d5d262f-e13c-4efd-9f97-634ec2d20f7b",
+        "name": "throw-error-connector",
+        "params": {
+          "customErrorEnabled": false,
+          "errorCode": 500,
+          "errorMessage": "Error occurred."
+        },
+        "stepName": "Throw Error",
+        "type": "connector"
+      }
+    ],
+    "1acf8997-6df9-49d9-9b4a-411d341997a9-onProcessTrack": [
+      {
+        "doubleBracesAlias": "salva-dados-sessao-1",
+        "fields": [
+          "name"
+        ],
+        "id": "70c179ab-e1f0-4fc9-89b6-79ee82bd0403",
+        "operation": "PUT",
+        "scoped": true,
+        "sessionType": "LOCAL",
+        "stepName": "Salva Dados Sessão",
+        "type": "session-management"
+      },
+      {
+        "__documentation__": "",
+        "doubleBracesAlias": "busca-protocolos-3",
+        "id": "ff64b7bf-adaf-49da-9767-ccb5fec94cb7",
+        "name": "digibee-storage-connector",
+        "params": {
+          "failOnError": false,
+          "fileName": "{{message.name}}",
+          "operation": "download",
+          "pageSize": "",
+          "pageToken": "",
+          "remoteDirectory": "",
+          "remoteFileName": "{{message.name}}",
+          "showFileLink": false
+        },
+        "stepName": "Busca Protocolo",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "abre-arquivo-1",
+        "id": "b58f7f9d-670a-42e2-ba94-5ce824c02a13",
+        "name": "file-reader-connector",
+        "params": {
+          "charset": "UTF-8",
+          "checkFileSize": false,
+          "failOnError": false,
+          "fileName": "{{message.fileName}}",
+          "isBinary": false,
+          "maxSizeFile": "1048576",
+          "readAsSingleString": false
+        },
+        "stepName": "Abre Arquivo",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "transforma-json-1",
+        "id": "53a2c506-8ef7-441f-aa29-6b39239abe4a",
+        "name": "json-generator-connector",
+        "params": {
+          "failOnError": false,
+          "json": "{{TOJSON(message.data[0])}}"
+        },
+        "stepName": "Transforma JSON",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "formata-protocolo-1",
+        "id": "492abcce-73b1-4699-844a-c9caa39fdb39",
+        "name": "json-generator-connector",
+        "params": {
+          "failOnError": false,
+          "json": "{\n  \"protocolo\": {\n    \"filename\": {{REPLACE(message.nome, \"json\", \"zip\")}},\n    \"status\": {{IF(EQUALTO(LOWERCASE(message.status), \"recusado\"), \"erro\", \"processando\")}},\n    \"json\": {{message.$}}\n  }\n}"
+        },
+        "stepName": "Formata Protocolo",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "salva-dados-sessao-2",
+        "fields": [
+          "protocolo"
+        ],
+        "id": "5de606cb-6122-4070-b064-a2f2c0c19c1e",
+        "operation": "PUT",
+        "scoped": true,
+        "sessionType": "LOCAL",
+        "stepName": "Salva Dados Sessão",
+        "type": "session-management"
+      },
+      {
+        "accountLabel": "mysql-2",
+        "accountLabels": {},
+        "doubleBracesAlias": "db-v2-2",
+        "dynamicAccountNames": {},
+        "id": "1cbade08-1905-446e-bba6-770df196b95d",
+        "name": "db-connector-v2",
+        "params": {
+          "accountType": "basic",
+          "batch": false,
+          "blobAsFile": false,
+          "charset": "UTF-8",
+          "clobAsFile": false,
+          "columnFromLabel": false,
+          "connectionProperties": "{}",
+          "connectionTestQuery": "",
+          "customDbPool": false,
+          "dbPoolByActualConsumers": false,
+          "dbPoolIdleTimeout": "600000",
+          "dbPoolMaxLifeTime": "1800000",
+          "dbPoolMinimumIdle": "10",
+          "exclusiveDbPool": false,
+          "failOnError": false,
+          "items": "{}",
+          "keepConnection": true,
+          "operation": "QUERY",
+          "rawSql": false,
+          "rollbackOnError": false,
+          "sql": "UPDATE srov3_lotes\nSET\n  etapa = \"protocolo\",\n  protocolo_data = CONVERT_TZ(NOW(6), 'SYSTEM', '-03:00'),\n  protocolo_json = {{message.protocolo.json}},\n  status = {{message.protocolo.status}}\nWHERE\n  envio_filename = {{message.protocolo.filename}};",
+          "typeProperties": "[]",
+          "url": "jdbc:mysql://35.223.175.97/db-training",
+          "useDynamicAccount": false
+        },
+        "stepName": "Atualiza Lote",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "busca-dados-sessao-1",
+        "fields": [
+          "protocolo"
+        ],
+        "id": "35ead70a-0d8e-4c83-93bb-2385d5f932c1",
+        "operation": "GET",
+        "scoped": true,
+        "sessionType": "LOCAL",
+        "stepName": "Busca Dados Sessão",
+        "type": "session-management"
+      },
+      {
+        "accountLabel": "mysql-2",
+        "accountLabels": {},
+        "doubleBracesAlias": "atualiza-registros-1",
+        "dynamicAccountNames": {},
+        "id": "1eaed22f-f274-4061-aef1-302c51275667",
+        "name": "db-connector-v2",
+        "params": {
+          "accountType": "basic",
+          "batch": false,
+          "blobAsFile": false,
+          "clobAsFile": false,
+          "columnFromLabel": false,
+          "connectionProperties": "{}",
+          "connectionTestQuery": "",
+          "customDbPool": false,
+          "dbPoolByActualConsumers": false,
+          "dbPoolIdleTimeout": "600000",
+          "dbPoolMaxLifeTime": "1800000",
+          "dbPoolMinimumIdle": "10",
+          "exclusiveDbPool": false,
+          "failOnError": false,
+          "keepConnection": true,
+          "operation": "QUERY",
+          "rawSql": false,
+          "sql": "UPDATE srov3_registros\nSET \n  etapa = \"protocolo\",\n  status = {{message.protocolo.status}}\nWHERE \n  lote_id = (SELECT id FROM srov3_lotes WHERE envio_filename = {{message.protocolo.filename}})\n  AND status != \"erro\";",
+          "typeProperties": "[]",
+          "url": "jdbc:mysql://35.223.175.97/db-training",
+          "useDynamicAccount": false
+        },
+        "stepName": "Atualiza Registros",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "busca-dados-sessao-2",
+        "fields": [
+          "name"
+        ],
+        "id": "1a9fce43-4ce7-4fb4-996e-33d44fbd8e4b",
+        "operation": "GET",
+        "scoped": true,
+        "sessionType": "LOCAL",
+        "stepName": "Busca Dados Sessão",
+        "type": "session-management"
+      },
+      {
+        "doubleBracesAlias": "remove-protocolo-1",
+        "id": "6c0aa417-bd05-4ccb-ba98-2afc6533feed",
+        "name": "digibee-storage-connector",
+        "params": {
+          "failOnError": false,
+          "operation": "delete",
+          "pageSize": "",
+          "pageToken": "",
+          "remoteDirectory": "",
+          "remoteFileName": "{{message.name}}",
+          "showFileLink": false
+        },
+        "stepName": "Remove Protocolo",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "json-generator-2",
+        "id": "b7d60dda-92d3-4964-bb7f-d89743968a3e",
+        "name": "json-generator-connector",
+        "params": {
+          "failOnError": false,
+          "json": "{\"success\":true}"
+        },
+        "stepName": "Gera Resposta",
+        "type": "connector"
+      }
+    ],
+    "start": [
+      {
+        "__documentation__": "",
+        "doubleBracesAlias": "busca-protocolos-1",
+        "id": "805c6fa5-4a00-4be5-a696-63233439e66b",
+        "name": "digibee-storage-connector",
+        "params": {
+          "failOnError": false,
+          "fileName": "",
+          "operation": "list",
+          "pageSize": "",
+          "pageToken": "",
+          "remoteDirectory": "srogo/clientes/digibee/protocolos",
+          "showFileLink": false
+        },
+        "stepName": "Busca Protocolos",
+        "type": "connector"
+      },
+      {
+        "id": "1acf8997-6df9-49d9-9b4a-411d341997a9",
+        "name": "for-each-connector",
+        "params": {
+          "failOnError": false,
+          "itemIdentifier": "name",
+          "jsonPath": "$.content",
+          "onException": "1acf8997-6df9-49d9-9b4a-411d341997a9-onExceptionTrack",
+          "onProcess": "1acf8997-6df9-49d9-9b4a-411d341997a9-onProcessTrack",
+          "parallel": false
+        },
+        "stepName": "Processa Protocolos",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "gera-resposta-1",
+        "id": "ddc0f659-7e32-476e-befe-4e957a5a53f8",
+        "name": "json-generator-connector",
+        "params": {
+          "failOnError": false,
+          "json": "{\n  \"status\": 200,\n  \"statusMessage\": \"sucesso\"\n}"
+        },
+        "stepName": "Gera Resposta",
+        "type": "connector"
+      }
+    ]
+  },
+  "hasAlert": null,
+  "id": "accab8ff-2c2f-4fff-b282-cc300b02416d",
+  "inSpec": {},
+  "lastModified": 1771539799576,
+  "metadata": {
+    "componentsCount": 16,
+    "connectedOnFlowComponentsCount": 16,
+    "createdAt": 1761851472089,
+    "disconnectedFlowSpecs": [],
+    "hasMocks": false,
+    "hasTestCases": false,
+    "isUsingApiTrigger": false,
+    "isUsingMcpServerTrigger": false,
+    "mcpServerTriggerTools": [],
+    "restApiTriggerRoutes": [],
+    "stepsDocumentations": {
+      "trigger": ""
+    },
+    "suggestedComponentsIds": [],
+    "useDisconnectedFlowSpecs": true,
+    "usedComponents": {
+      "db-connector-v2": 3,
+      "digibee-storage-connector": 7,
+      "file-reader-connector": 1,
+      "for-each-connector": 1,
+      "json-generator-connector": 15,
+      "session-management": 15,
+      "throw-error-connector": 1
+    }
+  },
+  "name": "srov3-sup-processa-protocolo",
+  "observation": null,
+  "outSpec": {},
+  "parameterizedReplica": null,
+  "previewName": "89a3f3d4-739f-490f-af05-1d4837e9d96a.jpg",
+  "previewURL": null,
+  "projectId": "3444da12-f603-49a6-9cc6-dea5d7a77b38",
+  "projectName": "SROv3 - Supervisionada",
+  "realm": {
+    "cluster": "digibee-production-1",
+    "companyName": "Demo",
+    "description": "Demo",
+    "extraLicensesForUsageLimit": 0,
+    "id": "d23315e7-0136-4515-a645-d9e5809d6d7e",
+    "legalRegion": "BR",
+    "licenseModel": "CONSUMPTION_BASED_MODEL",
+    "licenseTotal": 100,
+    "licenseTotalWithExtraLicenses": 100,
+    "name": "demo",
+    "oldPermissionRevocationDate": 1657827058329,
+    "oldPermissionRevoked": true
+  },
+  "scopes": null,
+  "security": false,
+  "thumbnailName": null,
+  "thumbnailURL": null,
+  "triggerCategory": "Scheduling",
+  "triggerSpec": {
+    "allowRedelivery": false,
+    "concurrentScheduling": false,
+    "cronExpression": "0 */1 * ? * *",
+    "name": "5min-scheduler",
+    "retries": 0,
+    "timeout": 300000,
+    "type": "scheduler"
+  },
+  "versionMajor": 1,
+  "versionMinor": 4
+}

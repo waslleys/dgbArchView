@@ -52,65 +52,12 @@ export const CapabilityIcon: React.FC<Props> = ({ capability }) => {
   if (capability === 'dbConnector') {
     return (
       <div style={boxStyle} title="DB Connector">
-        <span
-          style={{
-            color: '#fff',
-            fontSize: 10,
-            fontWeight: 700,
-            letterSpacing: 0.2,
-          }}
-        >
+        <span style={{ color: '#fff', fontSize: 10, fontWeight: 700, letterSpacing: 0.2 }}>
           DB
         </span>
       </div>
     );
   }
 
-  if (capability === 'scheduler') {
-    return (
-      <div style={boxStyle} title="Scheduler">
-        <span
-          style={{
-            color: '#fff',
-            fontSize: 13,
-            lineHeight: 1,
-          }}
-        >
-          ⟳
-        </span>
-      </div>
-    );
-  }
-
-  if (capability === 'eventConsumer') {
-    return (
-      <div style={boxStyle} title="Event Consumer">
-        <span
-          style={{
-            color: '#fff',
-            fontSize: 12,
-            fontWeight: 700,
-            lineHeight: 1,
-          }}
-        >
-          EV
-        </span>
-      </div>
-    );
-  }
-
-  return (
-    <div style={boxStyle} title="API">
-      <span
-        style={{
-          color: '#fff',
-          fontSize: 9,
-          fontWeight: 700,
-          letterSpacing: 0.2,
-        }}
-      >
-        API
-      </span>
-    </div>
-  );
+  return null;
 };

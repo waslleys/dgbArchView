@@ -14,6 +14,7 @@ function normalizePipeline(raw: any): PipelineJson {
   return {
     name: raw?.name,
     description: raw?.description,
+    projectName: raw?.projectName,
     triggerSpec: raw?.triggerSpec,
     flowSpec: raw?.flowSpec ?? {},
   };

@@ -1,0 +1,2344 @@
+{
+  "alert": null,
+  "apiExposed": false,
+  "canvasVersion": 2,
+  "configurations": [
+    {
+      "cooldownPeriod": 60,
+      "id": "be441861-24de-49b2-86e7-3d2bf6b39166",
+      "versionMajor": 1,
+      "versionMinor": 0
+    },
+    {
+      "cooldownPeriod": null,
+      "id": "ba8e9d4e-c059-4f71-9718-03df99291800",
+      "versionMajor": 1,
+      "versionMinor": 0
+    },
+    {
+      "cooldownPeriod": 60,
+      "id": "6d587651-bc99-470a-a23f-0cb9346b4558",
+      "versionMajor": 1,
+      "versionMinor": 0
+    },
+    {
+      "cooldownPeriod": null,
+      "id": "bac52b00-5fb0-4e45-89a0-6e89bc8b1501",
+      "versionMajor": 1,
+      "versionMinor": 0
+    },
+    {
+      "cooldownPeriod": 60,
+      "id": "24897394-2837-43fe-8447-c37d7cd7c35b",
+      "versionMajor": 1,
+      "versionMinor": 0
+    },
+    {
+      "cooldownPeriod": null,
+      "id": "e2b33f06-6d31-4d4c-b371-e8e47f21bbc7",
+      "versionMajor": 1,
+      "versionMinor": 0
+    }
+  ],
+  "counters": {
+    "capsules": 0,
+    "steps": 2,
+    "subFlows": 1
+  },
+  "dependencies": null,
+  "description": "3. Realiza validações de negócio do arquivo de layout documento. \nSROGo v1.26 (evt-valida-documento-arq-sro-v3)",
+  "disabled": false,
+  "draft": false,
+  "flowSpec": {
+    "0f71ce78-4055-4353-ace2-1115337c7cd3-onExceptionTrack": [
+      {
+        "id": "4f9769fa-159e-4572-991b-38f5461b1253",
+        "name": "throw-error-connector",
+        "params": {
+          "customError": "{{ message.$ }}",
+          "customErrorEnabled": true
+        },
+        "stepName": "Throw Error",
+        "type": "connector"
+      }
+    ],
+    "0f71ce78-4055-4353-ace2-1115337c7cd3-onProcessTrack": [
+      {
+        "doubleBracesAlias": "session-management-25",
+        "fields": [
+          "file",
+          "data"
+        ],
+        "id": "ce1719c3-4f2e-4947-ae5c-a5f7370df497",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Get data, file",
+        "type": "session-management"
+      },
+      {
+        "id": "3846eeee-90c5-4bcd-918d-62d7eb78330c",
+        "name": "",
+        "otherwise": "Não existe bloco objeto_auto  (4)",
+        "stepName": "Choice",
+        "type": "choice",
+        "when": [
+          {
+            "jsonPath": "$.[?(@.data.objeto_auto \u0026\u0026 @.data.objeto_auto.length() \u003e 0)]",
+            "target": "Existe bloco objeto_auto  (4)"
+          }
+        ]
+      }
+    ],
+    "1a6be5a8-c5aa-469b-876d-0935f17736b1-onExceptionTrack": [
+      {
+        "id": "c1657833-6227-4a91-95c2-fa626d3fd383",
+        "name": "throw-error-connector",
+        "params": {
+          "customError": "{{ message.$ }}",
+          "customErrorEnabled": true
+        },
+        "stepName": "Throw Error",
+        "type": "connector"
+      }
+    ],
+    "1a6be5a8-c5aa-469b-876d-0935f17736b1-onProcessTrack": [
+      {
+        "doubleBracesAlias": "session-management-17",
+        "fields": [
+          "errors",
+          "file",
+          "data"
+        ],
+        "id": "939a58d2-48ce-411e-ab05-d73a9a4896ca",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Get errors, file, data",
+        "type": "session-management"
+      },
+      {
+        "doubleBracesAlias": "jslt-2",
+        "id": "ab840aed-0287-4f1f-ac1c-6815b8b3f3d6",
+        "name": "jslt-connector",
+        "params": {
+          "failOnError": false,
+          "jsltExpr": "let raiz = .file.layout\n\nlet errors = get-key(., \"errors\", [])\n\n// Função para validar CPF - dígito verificador\ndef validarCPF(cpf)\n  let cpfLimpo = replace($cpf, \"[^0-9]\", \"\")\n  \n  // Verificar se tem 11 dígitos e não é sequência inválida\n  if (size($cpfLimpo) != 11 or \n      $cpfLimpo == \"00000000000\" or $cpfLimpo == \"11111111111\" or \n      $cpfLimpo == \"22222222222\" or $cpfLimpo == \"33333333333\" or \n      $cpfLimpo == \"44444444444\" or $cpfLimpo == \"55555555555\" or \n      $cpfLimpo == \"66666666666\" or $cpfLimpo == \"77777777777\" or \n      $cpfLimpo == \"88888888888\" or $cpfLimpo == \"99999999999\")\n    false\n  else\n\n    let digitos = [ for(split($cpfLimpo[0 : 11], \"\")) number(.) ]\n    \n    // Calcular primeiro dígito verificador\n    let produtos1 = [for(zip($digitos[0 : 9], [10,9,8,7,6,5,4,3,2])) .[0] * .[1]]\n    let soma1 = sum($produtos1)\n    let resto1 = mod($soma1, 11)\n    let dv1 = if($resto1 \u003c 2) 0 else (11 - $resto1)\n    \n    // Calcular segundo dígito verificador  \n    let produtos2 = [for(zip($digitos[0 : 10], [11,10,9,8,7,6,5,4,3,2])) .[0] * .[1]]\n    let soma2 = sum($produtos2)\n    let resto2 = mod($soma2, 11)\n    let dv2 = if($resto2 \u003c 2) 0 else (11 - $resto2)\n    \n    // Verificar se os dígitos calculados conferem\n    $dv1 == $digitos[9] and $dv2 == $digitos[10]\n\n// Função para validar CNPJ - dígito verificador  \ndef validarCNPJ(cnpj)\n  let cnpjLimpo = replace($cnpj, \"[^0-9]\", \"\")\n  \n  // Verificar se tem 14 dígitos e não é sequência inválida\n  if (size($cnpjLimpo) != 14 or \n      $cnpjLimpo == \"00000000000000\" or $cnpjLimpo == \"11111111111111\" or \n      $cnpjLimpo == \"22222222222222\" or $cnpjLimpo == \"33333333333333\" or \n      $cnpjLimpo == \"44444444444444\" or $cnpjLimpo == \"55555555555555\" or \n      $cnpjLimpo == \"66666666666666\" or $cnpjLimpo == \"77777777777777\" or \n      $cnpjLimpo == \"88888888888888\" or $cnpjLimpo == \"99999999999999\")\n    false\n  else\n    let digitos = [ for(split($cnpjLimpo[0 : 14], \"\")) number(.) ]\n    \n    // Pesos para o primeiro dígito :  5,4,3,2,9,8,7,6,5,4,3,2\n    let pesos1 = [5,4,3,2,9,8,7,6,5,4,3,2]\n    let produtos1 = [ for(zip($digitos[0 : 12], $pesos1)) .[0] * .[1] ]\n    let soma1 = sum($produtos1)\n    let resto1 = mod($soma1, 11)\n    let dv1 = if($resto1 \u003c 2) 0 else (11 - $resto1)\n    \n    // Pesos para o segundo dígito :  6,5,4,3,2,9,8,7,6,5,4,3,2\n    let pesos2 = [6,5,4,3,2,9,8,7,6,5,4,3,2]\n    let produtos2 = [for(zip($digitos[0 : 13], $pesos2)) .[0] * .[1]]\n    let soma2 = sum($produtos2)\n    let resto2 = mod($soma2, 11)\n    let dv2 = if($resto2 \u003c 2) 0 else (11 - $resto2)\n    \n    // Verificar se os dígitos calculados conferem\n    $dv1 == $digitos[12] and $dv2 == $digitos[13]\n\n// Função para validar CPF ou CNPJ automaticamente\ndef validarDocumento(documento)\n  let docLimpo = replace($documento, \"[^0-9]\", \"\")\n  if (size($docLimpo) == 11)\n    validarCPF($documento)\n  else if (size($docLimpo) == 14)\n    validarCNPJ($documento)\n  else\n    false\n\nlet data = .data\n\ndef emptyOrNull(campo)\n  $campo == null or $campo == \"\"\n\ndef notEmpty(campo)\n  if(is-array($campo) or is-object($campo) )\n    size($campo) \u003e 0\n  else\n    not($campo == null or $campo == \"\")\n\n// Validações auxiliares para numero_parcelas\nlet tem_cobertura = size($data.cobertura_risco_seguro) \u003e 0\nlet tem_premio_unico = if($tem_cobertura)  any([for($data.cobertura_risco_seguro) .periodicidade_premio == 0]) else false\nlet tem_premio_periodico = if($tem_cobertura)  any([for($data.cobertura_risco_seguro) .periodicidade_premio \u003e 0]) else false\nlet tem_vigencia_vitalicia = $data.automovel and $data.automovel.tipo_vigencia == 99\nlet numero_parcelas = $data.premio_contribuicao.numero_parcelas\n\n// Cálculo de parcelas esperadas para prêmio periódico\nlet vigencia_em_segundos = if($data.cobertura_risco_seguro[0].data_termino_cobertura and $data.cobertura_risco_seguro[0].data_inicio_cobertura) \n    parse-time($data.cobertura_risco_seguro[0].data_termino_cobertura, \"yyyy-MM-dd\") - parse-time($data.cobertura_risco_seguro[0].data_inicio_cobertura, \"yyyy-MM-dd\")\n  else (365 * 24 * 60 * 60)\nlet vigencia_em_anos = $vigencia_em_segundos / (365 * 24 * 60 * 60)\nlet primeira_periodicidade = if($tem_cobertura)  $data.cobertura_risco_seguro[0].periodicidade_premio else 1\nlet parcelas_por_ano = if($primeira_periodicidade == 1)  12\n                      else if($primeira_periodicidade == 2)  6\n                      else if($primeira_periodicidade == 3)  4\n                      else if($primeira_periodicidade == 4)  2\n                      else if($primeira_periodicidade == 5)  1\n                      else 12\nlet parcelas_esperadas = round($vigencia_em_anos * $parcelas_por_ano)\nlet diferenca_parcelas = $numero_parcelas - $parcelas_esperadas\n\nlet validations = flatten([ \n    // Se condition = true, então é válido, se false, inválido\n    // Validações de Nível Raiz do Documento\n    {\n      \"condition\": not($data.retificacao_registro) or ($data.retificacao_registro and notEmpty($data.data_alteracao)),\n      \"bloco\": $raiz,\n      \"campo\": \"data_alteracao\",\n      \"valor\": $data.data_alteracao,\n      \"erros\": [{\n        \"codigo\": \"ESRO0012\",\n        \"mensagem\": \"Campo 'data_alteracao' é obrigatório quando 'retificacao_registro' for verdadeiro.\"\n      }]\n    },\n    //Campo obrigatório para apólices com coberturas do ramo Garantia (0775 e 0776), e também para as apólices dos ramos de Garantia em run-off (0739, 0740, 0745, 0747 e 0750).\n    //Para os casos em que o campo é obrigatório, o valor do \"Número Susep da Apólice\" deve ser único por documento registrado.\n    {\n      \"condition\": not(contains($data.ramo_atividade, [775, 776, 739, 740, 745, 747, 750])) or (contains($data.ramo_atividade, [775, 776, 739, 740, 745, 747, 750]) and notEmpty($data.numero_susep_apolice)),\n      \"bloco\": $raiz,\n      \"campo\": \"numero_susep_apolice\",\n      \"valor\": $data.numero_susep_apolice,\n      \"erros\": [{\n        \"codigo\": \"ESRO0012\",\n        \"mensagem\": \"Campo 'numero_susep_apolice' é obrigatório quando 'apólices com coberturas do ramo Garantia (0775 e 0776), e também para as apólices dos ramos de Garantia em run-off (0739, 0740, 0745, 0747 e 0750).\"\n      }]\n    },\n    // Validações do formato do numero_susep_apolice quando preenchido\n    {\n      \"condition\": $data.numero_susep_apolice == null or (test($data.numero_susep_apolice, \"^\\\\d{24}$\") and number($data.numero_susep_apolice[5 : 9]) \u003e= 1900 and number($data.numero_susep_apolice[5 : 9]) \u003c= number(format-time(now(), \"yyyy\"))),\n      \"bloco\": $raiz,\n      \"campo\": \"numero_susep_apolice\",\n      \"valor\": $data.numero_susep_apolice,\n      \"erros\": [{\n        \"codigo\": \"ESRO0020\",\n        \"mensagem\": \"O número SUSEP deve ter 24 dígitos e os dígitos AAAA (posições 6-9) devem corresponder a um ano válido (entre 1900 e o ano corrente).\"\n      }]\n    },\n    {\n      \"condition\": $data.numero_susep_apolice == null or size($data.cobertura_risco_seguro) == 0 or (test($data.numero_susep_apolice, \"^\\\\d{24}$\") and $data.numero_susep_apolice[13 : 17] == string($data.cobertura_risco_seguro[0].grupo_ramo)),\n      \"bloco\": $raiz,\n      \"campo\": \"numero_susep_apolice\",\n      \"valor\": $data.numero_susep_apolice,\n      \"erros\": [{\n        \"codigo\": \"ESRO0020\",\n        \"mensagem\": \"Os dígitos RRRR (posições 13-16) do 'numero_susep_apolice' devem coincidir com o campo 'grupo_ramo' da cobertura.\"\n      }]\n    },\n    {\n      \"condition\": not(contains($data.tipo_documento_emitido, [4, 7, 10])) or (contains($data.tipo_documento_emitido, [4, 7, 10]) and notEmpty($data.certificado_codigo)),\n      \"bloco\": $raiz,\n      \"campo\": \"certificado_codigo\",\n      \"valor\": $data.certificado_codigo,\n      \"erros\": [{\n        \"codigo\": \"ESRO0021\",\n        \"mensagem\": \"Campo 'certificado_codigo' é obrigatório para os tipos de documento 4, 7 e 10.\"\n      }]\n    },\n    {\n      \"condition\": parse-time($data.data_emissao, \"yyy-MM-dd\") \u003c= now(),\n      \"bloco\": $raiz,\n      \"campo\": \"data_emissao\",\n      \"valor\": $data.data_emissao,\n      \"erros\": [{\n        \"codigo\": \"ESRO0014\",\n        \"mensagem\": \"A data de emissão deve ser menor ou igual à data atual.\"\n      }]\n    },\n    {\n      \"condition\": parse-time($data.data_inicio, \"yyy-MM-dd\") \u003c= parse-time($data.data_termino, \"yyy-MM-dd\"),\n      \"bloco\": $raiz,\n      \"campo\": \"data_inicio\",\n      \"valor\": $data.data_inicio,\n      \"erros\": [{\n        \"codigo\": \"ESRO0015\",\n        \"mensagem\": \"A data de início deve ser menor ou igual à data de fim da vigência do documento.\"\n      }]\n    },\n    {\n      \"condition\": $data.limite_maximo_garantia_real \u003e= 0,\n      \"bloco\": $raiz,\n      \"campo\": \"limite_maximo_garantia_real\",\n      \"valor\": $data.limite_maximo_garantia_real,\n      \"erros\": [{\n        \"codigo\": \"ESRO0017\",\n        \"mensagem\": \"Campo 'limite_maximo_garantia_real' não aceita valor negativo.\"\n      }]\n    },\n    {\n      \"condition\": $data.moeda_apolice == \"BRL\" or ($data.moeda_apolice != \"BRL\" and notEmpty($data.limite_maximo_garantia_moeda_original)),\n      \"bloco\": $raiz,\n      \"campo\": \"limite_maximo_garantia_moeda_original\",\n      \"valor\": $data.limite_maximo_garantia_moeda_original,\n      \"erros\": [{\n        \"codigo\": \"ESRO0012\",\n        \"mensagem\": \"Campo 'limite_maximo_garantia_moeda_original' é obrigatório quando 'moeda_apolice' for diferente de BRL.\"\n      }]\n    },\n    {\n      \"condition\": $data.percentual_retido \u003e 0 and $data.percentual_retido \u003c= 100.0000,\n      \"bloco\": $raiz,\n      \"campo\": \"percentual_retido\",\n      \"valor\": $data.percentual_retido,\n      \"erros\": [{\n        \"codigo\": \"ESRO0012\",\n        \"mensagem\": \"Campo 'percentual_retido' deve ser maior que zero e menor ou igual a 100.0000.\"\n      }]\n    },\n    {\n      \"condition\": contains($data.tipo_documento_emitido, [2, 8, 11]) or (not(contains($data.tipo_documento_emitido, [2, 8, 11])) and notEmpty($data.segurado_participante)),\n      \"bloco\": $raiz + \".segurado_participante\",\n      \"campo\": \"segurado_participante\",\n      \"valor\": $data.segurado_participante,\n      \"erros\": [{\n        \"codigo\": \"ESRO0002\",\n        \"mensagem\": \"Bloco 'segurado_participante' é obrigatório quando o 'tipo_documento_emitido' não for 2, 8 ou 11.\"\n      }]\n    },\n    // Validações do Bloco 'segurado_participante'\n    flatten([ for($data.segurado_participante) \n      [\n        {\n          \"condition\": .pais != \"BRA\" or (.pais == \"BRA\" and test(.codigo_postal, \"^\\\\d{8}$\")),\n          \"bloco\": $raiz + \".segurado_participante\",\n          \"campo\": \"codigo_postal\",\n          \"valor\": .codigo_postal,\n          \"erros\": [{\n            \"codigo\": \"ESRO0012\",\n            \"mensagem\": \"Para 'segurado_participante', quando o país for Brasil, o CEP ('codigo_postal') deve conter 8 dígitos.\"\n          }]\n        },\n        {\n          \"condition\": (not(contains(.tipo_documento, [1, 3])) or (contains(.tipo_documento, [1, 3]) and notEmpty(.sexo))),\n          \"bloco\": $raiz + \".segurado_participante\",\n          \"campo\": \"sexo\",\n          \"valor\": .sexo,\n          \"erros\": [{\n            \"codigo\": \"ESRO0012\",\n            \"mensagem\": \"Para 'segurado_participante', o campo 'sexo' é obrigatório quando 'tipo_documento' for 1 (CPF/CIN) ou 3 (Passaporte).\"\n          }]\n        },\n        {\n          \"condition\": .tipo_documento != 1 or (.tipo_documento == 1 and validarCPF(.documento)),\n          \"bloco\": $raiz + \".segurado_participante\",\n          \"campo\": \"documento\",\n          \"valor\": .documento,\n          \"erros\": [{\n            \"codigo\": \"ESRO0018\",\n            \"mensagem\": \"Para 'segurado_participante', o CPF informado é inválido (dígito verificador incorreto).\"\n          }]\n        },\n        {\n          \"condition\": .tipo_documento != 2 or (.tipo_documento == 2 and validarCNPJ(.documento)),\n          \"bloco\": $raiz + \".segurado_participante\",\n          \"campo\": \"documento\",\n          \"valor\": .documento,\n          \"erros\": [{\n            \"codigo\": \"ESRO0019\",\n            \"mensagem\": \"Para 'segurado_participante', o CNPJ informado é inválido (dígito verificador incorreto).\"\n          }]\n        }\n      ]\n    ]),\n\n    // Validações do Bloco 'beneficiario'\n    {\n      \"condition\": not($data.possui_beneficiario) or ($data.possui_beneficiario and notEmpty($data.beneficiario)),\n      \"bloco\": $raiz + \".beneficiario\",\n      \"campo\": \"beneficiario\",\n      \"valor\": $data.beneficiario,\n      \"erros\": [{\n        \"codigo\": \"ESRO0002\",\n        \"mensagem\": \"Bloco 'beneficiario' é obrigatório quando 'possui_beneficiario' for verdadeiro.\"\n      }]\n    },\n    flatten([\n      for($data.beneficiario) \n      [\n        {\n          \"condition\": .pais != \"BRA\" or (.pais == \"BRA\" and test(.codigo_postal, \"^\\\\d{8}$\")),\n          \"bloco\": $raiz + \".beneficiario\",\n          \"campo\": \"codigo_postal\",\n          \"valor\": .codigo_postal,\n          \"erros\": [{\n            \"codigo\": \"ESRO0012\",\n            \"mensagem\": \"Para 'beneficiario', quando o país for Brasil, o CEP ('codigo_postal') deve conter 8 dígitos.\"\n          }]\n        },\n        {\n          \"condition\": .tipo_documento != 1 or (.tipo_documento == 1 and validarCPF(.documento)),\n          \"bloco\": $raiz + \".beneficiario\",\n          \"campo\": \"documento\",\n          \"valor\": .documento,\n          \"erros\": [{\n            \"codigo\": \"ESRO0018\",\n            \"mensagem\": \"Para 'beneficiario', o CPF informado é inválido (dígito verificador incorreto).\"\n          }]\n        },\n        {\n          \"condition\": .tipo_documento != 2 or (.tipo_documento == 2 and validarCNPJ(.documento)),\n          \"bloco\": $raiz + \".beneficiario\",\n          \"campo\": \"documento\",\n          \"valor\": .documento,\n          \"erros\": [{\n            \"codigo\": \"ESRO0019\",\n            \"mensagem\": \"Para 'beneficiario', o CNPJ informado é inválido (dígito verificador incorreto).\"\n          }]\n        }\n      ]\n    ]),\n\n    // Validações do Bloco 'intermediario'\n    {\n      \"condition\": not($data.possui_intermediario) or ($data.possui_intermediario and size($data.intermediario) \u003e 0),\n      \"bloco\": $raiz + \".intermediario\",\n      \"campo\": \"intermediario\",\n      \"valor\": $data.intermediario,\n      \"erros\": [{\n        \"codigo\": \"ESRO0002\",\n        \"mensagem\": \"Bloco 'intermediario' é obrigatório quando 'possui_intermediario' for verdadeiro.\"\n      }]\n    },\n    flatten([\n      for($data.intermediario) \n      [\n        {\n          \"condition\": .pais != \"BRA\" or (.pais == \"BRA\" and test(.codigo_postal, \"^\\\\d{8}$\")),\n          \"bloco\": $raiz + \".intermediario\",\n          \"campo\": \"codigo_postal\",\n          \"valor\": .codigo_postal,\n          \"erros\": [{\n            \"codigo\": \"ESRO0012\",\n            \"mensagem\": \"Para 'intermediario', quando o país for Brasil, o CEP ('codigo_postal') deve conter 8 dígitos.\"\n          }]\n        },\n        {\n          \"condition\": not(.tipo == 1) or (.tipo == 1 and notEmpty(.codigo)),\n          \"bloco\": $raiz + \".intermediario\",\n          \"campo\": \"codigo\",\n          \"valor\": .codigo,\n          \"erros\": [{\n            \"codigo\": \"ESRO0012\",\n            \"mensagem\": \"Para 'intermediario', o campo 'codigo' é obrigatório quando 'tipo' for 1 (Corretor).\"\n          }]\n        },\n        {\n          \"condition\": .tipo_documento != 1 or (.tipo_documento == 1 and validarCPF(.documento)),\n          \"bloco\": $raiz + \".intermediario\",\n          \"campo\": \"documento\",\n          \"valor\": .documento,\n          \"erros\": [{\n            \"codigo\": \"ESRO0018\",\n            \"mensagem\": \"Para 'intermediario', o CPF informado é inválido (dígito verificador incorreto).\"\n          }]\n        },\n        {\n          \"condition\": .tipo_documento != 2 or (.tipo_documento == 2 and validarCNPJ(.documento)),\n          \"bloco\": $raiz + \".intermediario\",\n          \"campo\": \"documento\",\n          \"valor\": .documento,\n          \"erros\": [{\n            \"codigo\": \"ESRO0019\",\n            \"mensagem\": \"Para 'intermediario', o CNPJ informado é inválido (dígito verificador incorreto).\"\n          }]\n        },\n        {\n          \"condition\": .tipo != 99 or (.tipo == 99 and notEmpty(.descricao_intermediario)),\n          \"bloco\": $raiz + \".intermediario\",\n          \"campo\": \"descricao_intermediario\",\n          \"valor\": .descricao_intermediario,\n          \"erros\": [{\n            \"codigo\": \"ESRO0012\",\n            \"mensagem\": \"Para 'intermediario', a descrição do intermediário é obrigatória quando 'tipo' for 99.\"\n          }]\n        },\n        {\n          \"condition\": .moeda_apolice == \"BRL\" or (.moeda_apolice != \"BRL\" and notEmpty(.valor_comissao_moeda_original)),\n          \"bloco\": $raiz + \".intermediario\",\n          \"campo\": \"valor_comissao_moeda_original\",\n          \"valor\": .valor_comissao_moeda_original,\n          \"erros\": [{\n            \"codigo\": \"ESRO0012\",\n            \"mensagem\": \"Para 'intermediario', o valor da comissão em moeda original é obrigatório quando 'moeda_apolice' for diferente de 'BRL'.\"\n          }]\n        }\n      ]\n    ]),\n\n    // Validações do Bloco 'beneficiario_final' (opcional)\n    {\n        \"condition\": not($data.possui_beneficiario_final) or ($data.possui_beneficiario_final and notEmpty($data.beneficiario_final)),\n        \"bloco\": $raiz + \".beneficiario_final\",\n        \"campo\": \"beneficiario_final\",\n        \"valor\": $data.beneficiario_final,\n        \"erros\": [{\n          \"codigo\": \"ESRO0002\",\n          \"mensagem\": \"Bloco 'beneficiario_final' é obrigatório quando 'possui_beneficiario_final' for verdadeiro.\"\n        }]\n    },\n    flatten([\n      for($data.beneficiario_final) \n      [\n        {\n          \"condition\": .tipo_documento != 1 or (.tipo_documento == 1 and validarCPF(.documento)),\n          \"bloco\": $raiz + \".beneficiario_final\",\n          \"campo\": \"documento\",\n          \"valor\": .documento,\n          \"erros\": [{\n            \"codigo\": \"ESRO0018\",\n            \"mensagem\": \"Para 'beneficiario_final', o CPF informado é inválido (dígito verificador incorreto).\"\n          }]\n        },\n        {\n          \"condition\": .tipo_documento != 2 or (.tipo_documento == 2 and validarCNPJ(.documento)),\n          \"bloco\": $raiz + \".beneficiario_final\",\n          \"campo\": \"documento\",\n          \"valor\": .documento,\n          \"erros\": [{\n            \"codigo\": \"ESRO0019\",\n            \"mensagem\": \"Para 'beneficiario_final', o CNPJ informado é inválido (dígito verificador incorreto).\"\n          }]\n        }\n      ] if($data.beneficiario_final and size($data.beneficiario_final) \u003e 0)\n    ]),\n\n    // Validações do Bloco 'tomador_garantido'\n    {\n      \"condition\": not(any([for($data.cobertura_risco_seguro) contains(.grupo_ramo, [\"0775\", \"0776\", \"0746\", \"0739\", \"0740\", \"0745\", \"0747\", \"0750\"])])) or (any([for($data.cobertura_risco_seguro) contains(.grupo_ramo, [\"0775\", \"0776\", \"0746\", \"0739\", \"0740\", \"0745\", \"0747\", \"0750\"])]) and notEmpty($data.tomador_garantido)),\n      \"bloco\": $raiz + \".tomador_garantido\",\n      \"campo\": \"tomador_garantido\",\n      \"valor\": $data.tomador_garantido,\n      \"erros\": [{\n        \"codigo\": \"ESRO0002\",\n        \"mensagem\": \"Bloco 'tomador_garantido' é obrigatório quando houver coberturas dos ramos 0775, 0776, 0746 e dos ramos em run-off 0739, 0740, 0745, 0747 e 0750.\"\n      }]\n    },\n    {\n      \"condition\": any([for($data.cobertura_risco_seguro) contains(.grupo_ramo, [\"0775\", \"0776\", \"0746\", \"0739\", \"0740\", \"0745\", \"0747\", \"0750\"])]) or (not(any([for($data.cobertura_risco_seguro) contains(.grupo_ramo, [\"0775\", \"0776\", \"0746\", \"0739\", \"0740\", \"0745\", \"0747\", \"0750\"])])) and (not(notEmpty($data.tomador_garantido)))),\n      \"bloco\": $raiz + \".tomador_garantido\", \n      \"campo\": \"tomador_garantido\",\n      \"valor\": $data.tomador_garantido,\n      \"erros\": [{\n        \"codigo\": \"ESRO0002\",\n        \"mensagem\": \"Bloco 'tomador_garantido' não deve ser preenchido quando não houver coberturas dos ramos 0775, 0776, 0746, 0739, 0740, 0745, 0747 e 0750.\"\n      }]\n    },\n    flatten([\n      for($data.tomador_garantido) \n      [\n        {\n          \"condition\": .tipo_documento != 1 or (.tipo_documento == 1 and validarCPF(.documento)),\n          \"bloco\": $raiz + \".tomador_garantido\",\n          \"campo\": \"documento\",\n          \"valor\": .documento,\n          \"erros\": [{\n            \"codigo\": \"ESRO0018\",\n            \"mensagem\": \"Para 'tomador_garantido', o CPF informado é inválido (dígito verificador incorreto).\"\n          }]\n        },\n        {\n          \"condition\": .tipo_documento != 2 or (.tipo_documento == 2 and validarCNPJ(.documento)),\n          \"bloco\": $raiz + \".tomador_garantido\",\n          \"campo\": \"documento\",\n          \"valor\": .documento,\n          \"erros\": [{\n            \"codigo\": \"ESRO0019\",\n            \"mensagem\": \"Para 'tomador_garantido', o CNPJ informado é inválido (dígito verificador incorreto).\"\n          }]\n        }\n      ] if($data.tomador_garantido and size($data.tomador_garantido) \u003e 0)\n    ]),\n\n    // Validações do Bloco 'objeto_habitacional' - documento direto no bloco\n    {\n      \"condition\": not(any([for($data.cobertura_risco_seguro) contains(.grupo_ramo, [\"1061\", \"1065\"])])) or (any([for($data.cobertura_risco_seguro) contains(.grupo_ramo, [\"1061\", \"1065\"])]) and notEmpty($data.objeto_habitacional)),\n      \"bloco\": $raiz + \".objeto_habitacional\",\n      \"campo\": \"objeto_habitacional\",\n      \"valor\": $data.objeto_habitacional,\n      \"erros\": [{\n        \"codigo\": \"ESRO0002\",\n        \"mensagem\": \"Bloco 'objeto_habitacional' é obrigatório quando houver coberturas dos ramos 1061 e 1065.\"\n      }]\n    },\n    {\n      \"condition\": any([for($data.cobertura_risco_seguro) contains(.grupo_ramo, [\"1061\", \"1065\"])]) or (not(any([for($data.cobertura_risco_seguro) contains(.grupo_ramo, [\"1061\", \"1065\"])])) and (not(notEmpty($data.objeto_habitacional)))),\n      \"bloco\": $raiz + \".objeto_habitacional\", \n      \"campo\": \"objeto_habitacional\",\n      \"valor\": $data.objeto_habitacional,\n      \"erros\": [{\n        \"codigo\": \"ESRO0002\",\n        \"mensagem\": \"Bloco 'objeto_habitacional' não deve ser preenchido quando não houver coberturas dos ramos 1061 e 1065.\"\n      }]\n    },\n    flatten([\n      for($data.objeto_habitacional) \n      [\n        {\n          \"condition\": .documento == null or validarDocumento(.documento),\n          \"bloco\": $raiz + \".objeto_habitacional\",\n          \"campo\": \"documento\",\n          \"valor\": .documento,\n          \"erros\": [{\n            \"codigo\": \"ESRO0018\",\n            \"mensagem\": \"Para 'objeto_habitacional', o documento informado é inválido (dígito verificador incorreto).\"\n          }]\n        }\n      ] if($data.objeto_habitacional and size($data.objeto_habitacional) \u003e 0)\n    ]),\n\n    // Validações do Bloco 'cobertura_risco_seguro'\n    {\n      \"condition\": not(contains($data.natureza_documento, [2, 5])) or (contains($data.natureza_documento, [2, 5]) and size($data.cobertura_risco_seguro) \u003e 0),\n      \"bloco\": $raiz + \".cobertura_risco_seguro\",\n      \"campo\": \"cobertura_risco_seguro\",\n      \"valor\": $data.cobertura_risco_seguro,\n      \"erros\": [{\n        \"codigo\": \"ESRO0002\",\n        \"mensagem\": \"Bloco 'cobertura_risco_seguro' é obrigatório quando 'natureza_documento' for 2 ou 5.\"\n      }]\n    },\n    flatten([\n      for($data.cobertura_risco_seguro) \n        [\n          {\n            \"condition\": parse-time(.data_inicio_cobertura, \"yyyy-MM-dd\") \u003e= parse-time($data.data_inicio, \"yyyy-MM-dd\") and parse-time(.data_termino_cobertura, \"yyyy-MM-dd\") \u003c= parse-time($data.data_termino, \"yyyy-MM-dd\"),\n            \"bloco\": $raiz + \".cobertura_risco_seguro\",\n            \"campo\": \"data_inicio_cobertura\",\n            \"valor\": .data_inicio_cobertura,\n            \"erros\": [{\n              \"codigo\": \"ESRO0013\",\n              \"mensagem\": \"As datas de vigência da cobertura devem estar dentro do período de vigência do documento.\"\n            }]\n          },\n          {\n            \"condition\": not(.possui_carencia) or (.possui_carencia and size(.carencia) \u003e 0),\n            \"bloco\": $raiz + \".cobertura_risco_seguro\",\n            \"campo\": \"carencia\",\n            \"valor\": .carencia,\n            \"erros\": [{\n              \"codigo\": \"ESRO0002\",\n              \"mensagem\": \"Bloco 'carencia' é obrigatório quando 'possui_carencia' for verdadeiro na cobertura.\"\n            }]\n          },\n          {\n            \"condition\": not(.possui_franquia) or (.possui_franquia and notEmpty(.franquia)),\n            \"bloco\": $raiz + \".cobertura_risco_seguro\",\n            \"campo\": \"franquia\",\n            \"valor\": .franquia,\n            \"erros\": [{\n              \"codigo\": \"ESRO0002\",\n              \"mensagem\": \"Bloco 'franquia' é obrigatório quando 'possui_franquia' for verdadeiro na cobertura.\"\n            }]\n          },\n          {\n            \"condition\": .cod_cobertura_risco != 99999 or (.cod_cobertura_risco == 99999 and notEmpty(.outras_descricao )),\n            \"bloco\": $raiz + \".cobertura_risco_seguro\",\n            \"campo\": \"outras_descricao \",\n            \"valor\": .outras_descricao,\n            \"erros\": [{\n              \"codigo\": \"ESRO0012\",\n              \"mensagem\": \"Para 'cobertura_risco_seguro', a descrição é obrigatória quando 'cod_cobertura_risco' for 99999.\"\n            }]\n          },\n          {\n            \"condition\": .moeda_apolice == \"BRL\" or (.moeda_apolice != \"BRL\" and notEmpty(.limite_maximo_indenizacao_moeda_original)),\n            \"bloco\": $raiz + \".cobertura_risco_seguro\",\n            \"campo\": \"limite_maximo_indenizacao_moeda_original\",\n            \"valor\": .limite_maximo_indenizacao_moeda_original,\n            \"erros\": [{\n              \"codigo\": \"ESRO0012\",\n              \"mensagem\": \"Para 'cobertura_risco_seguro', o campo 'limite_maximo_indenizacao_moeda_original' é obrigatório quando 'moeda_apolice' for diferente de BRL.\"\n            }]\n          },\n          {\n            \"condition\": .indice_atualizacao != 99 or (.indice_atualizacao == 99 and notEmpty(.descricao_indice_atualizacao )),\n            \"bloco\": $raiz + \".cobertura_risco_seguro\",\n            \"campo\": \"descricao_indice_atualizacao \",\n            \"valor\": .descricao_indice_atualizacao,\n            \"erros\": [{\n              \"codigo\": \"ESRO0012\",\n              \"mensagem\": \"Para 'cobertura_risco_seguro', o campo 'descricao_indice_atualizacao' é obrigatório quando 'indice_atualizacao' for 99.\"\n            }]\n          },\n          {\n            \"condition\": .periodicidade_premio != 99 or (.periodicidade_premio == 99 and notEmpty(.descricao_periodicidade )),\n            \"bloco\": $raiz + \".cobertura_risco_seguro\",\n            \"campo\": \"descricao_periodicidade \",\n            \"valor\": .descricao_periodicidade,\n            \"erros\": [{\n              \"codigo\": \"ESRO0012\",\n              \"mensagem\": \"Para 'cobertura_risco_seguro', o campo 'descricao_periodicidade' é obrigatório quando 'periodicidade_premio' for 99.\"\n            }]\n          },\n          {\n            \"condition\": .moeda_apolice == \"BRL\" or (.moeda_apolice != \"BRL\" and notEmpty(.valor_premio_moeda_original)),\n            \"bloco\": $raiz + \".cobertura_risco_seguro\",\n            \"campo\": \"valor_premio_moeda_original\",\n            \"valor\": .valor_premio_moeda_original,\n            \"erros\": [{\n              \"codigo\": \"ESRO0012\",\n              \"mensagem\": \"Para 'cobertura_risco_seguro', o campo 'valor_premio_moeda_original' é obrigatório quando 'moeda_apolice' for diferente de BRL.\"\n            }]\n          },\n          {\n            // Campo obrigatório para as coberturas dos ramos 1417, 1428, 1528, 1537, 1597, 0310, 0313, 0351, 0378, 0327. \n            \"condition\": not(contains(.grupo_ramo, [\"1417\", \"1428\", \"1528\", \"1537\", \"1597\", \"0310\", \"0313\", \"0351\", \"0378\", \"0327\"])) or (contains(.grupo_ramo, [\"1417\", \"1428\", \"1528\", \"1537\", \"1597\", \"0310\", \"0313\", \"0351\", \"0378\", \"0327\"]) and notEmpty(.base_indenizacao)),\n            \"bloco\": $raiz + \".cobertura_risco_seguro\",\n            \"campo\": \"base_indenizacao \",\n            \"valor\": .base_indenizacao,\n            \"erros\": [{\n              \"codigo\": \"ESRO0012\",\n              \"mensagem\": \"Para 'cobertura_risco_seguro', o campo 'base_indenizacao' é obrigatório para as coberturas dos ramos 1417, 1428, 1528, 1537, 1597, 0310, 0313, 0351, 0378, 0327.\"\n            }]\n          },\n\n          // Validações para franquia dentro de cobertura -\u003e franquia\n          validation_cobertura_franquia(.),\n\n          // Validações do bloco 'pos' dentro de cobertura_risco_seguro -\u003e pos = Participação Obrigatória do Segurado\n          flatten([\n            for(.pos) [\n              {\n                \"condition\": .pos_aplicacao != 99 or (.pos_aplicacao == 99 and notEmpty(.pos_descricao)),\n                \"bloco\": $raiz + \".cobertura_risco_seguro.pos\",\n                \"campo\": \"pos_descricao\",\n                \"valor\": .pos_descricao,\n                \"erros\": [{\n                  \"codigo\": \"ESRO0012\",\n                  \"mensagem\": \"Para 'pos' em cobertura, o campo 'pos_descricao' é obrigatório quando 'pos_aplicacao' for 99.\"\n                }]\n              }\n            ]\n          ]),\n\n          // Validações para pessoas dentro de cobertura\n          {\n            \"condition\": not((test(.grupo_ramo, \"^09\") or test(.grupo_ramo, \"^13\")) and not(contains(.grupo_ramo, [\"0992\", \"0994\", \"1392\"]))) or (((test(.grupo_ramo, \"^09\") or test(.grupo_ramo, \"^13\")) and not(contains(.grupo_ramo, [\"0992\", \"0994\", \"1392\"]))) and notEmpty(.pessoas)),\n            \"bloco\": $raiz + \".cobertura_risco_seguro.pessoas\",\n            \"campo\": \"pessoas\",\n            \"valor\": .pessoas,\n            \"erros\": [{\n              \"codigo\": \"ESRO0002\",\n              \"mensagem\": \"Bloco 'pessoas' é obrigatório quando houver coberturas dos ramos iniciados em 09 ou 13, exceto para os ramos 0992, 0994 e 1392.\"\n            }]\n          },\n          {\n            \"condition\": ((test(.grupo_ramo, \"^09\") or test(.grupo_ramo, \"^13\")) and not(contains(.grupo_ramo, [\"0992\", \"0994\", \"1392\"]))) or (not((test(.grupo_ramo, \"^09\") or test(.grupo_ramo, \"^13\")) and not(contains(.grupo_ramo, [\"0992\", \"0994\", \"1392\"]))) and (not(notEmpty(.pessoas)))),\n            \"bloco\": $raiz + \".cobertura_risco_seguro.pessoas\", \n            \"campo\": \"pessoas\",\n            \"valor\": .pessoas,\n            \"erros\": [{\n              \"codigo\": \"ESRO0002\",\n              \"mensagem\": \"Bloco 'pessoas' não deve ser preenchido quando não houver coberturas dos ramos iniciados em 09 ou 13, ou quando for dos ramos 0992, 0994 e 1392.\"\n            }]\n          },\n\n          // Validações para prestamista dentro de cobertura\n          {\n            \"condition\": not(contains(.grupo_ramo, [\"1377\", \"0977\"])) or (contains(.grupo_ramo, [\"1377\", \"0977\"]) and notEmpty(.prestamista)),\n            \"bloco\": $raiz + \".cobertura_risco_seguro.prestamista\",\n            \"campo\": \"prestamista\",\n            \"valor\": .prestamista,\n            \"erros\": [{\n              \"codigo\": \"ESRO0002\",\n              \"mensagem\": \"Bloco 'prestamista' é obrigatório quando houver coberturas dos ramos Prestamista (1377 ou 0977).\"\n            }]\n          },\n          {\n            \"condition\": contains(.grupo_ramo, [\"1377\", \"0977\"]) or (not(contains(.grupo_ramo, [\"1377\", \"0977\"])) and (not(notEmpty(.prestamista)))),\n            \"bloco\": $raiz + \".cobertura_risco_seguro.prestamista\", \n            \"campo\": \"prestamista\",\n            \"valor\": .prestamista,\n            \"erros\": [{\n              \"codigo\": \"ESRO0002\",\n              \"mensagem\": \"Bloco 'prestamista' não deve ser preenchido quando não houver coberturas dos ramos Prestamista (1377 ou 0977).\"\n            }]\n          },\n          {\n            \"condition\": .prestamista.tipo_obrigacao != 99 or (.prestamista.tipo_obrigacao == 99 and notEmpty(.prestamista.descricao_obrigacao)),\n            \"bloco\": $raiz + \".cobertura_risco_seguro.prestamista\", \n            \"campo\": \"descricao_obrigacao\",\n            \"valor\": .prestamista.descricao_obrigacao,\n            \"erros\": [{\n              \"codigo\": \"ESRO0002\",\n              \"mensagem\": \"Campo 'descricao_obrigacao' é obrigatório quando 'tipo_obrigacao' for 99 em 'prestamista'.\"\n            }]\n          },\n          // Validações para pessoas dentro de cobertura -\u003e pessoas -\u003e dependente\n          validation_cobertura_pessoas_dependente(.),\n        ]\n    ]),\n\n    // Validações do bloco 'objeto_auto'\n    {\n      \"condition\": not(any([for($data.cobertura_risco_seguro) contains(.grupo_ramo, [\"0531\", \"0520\", \"0553\", \"0542\"])])) or (any([for($data.cobertura_risco_seguro) contains(.grupo_ramo, [\"0531\", \"0520\", \"0553\", \"0542\"])]) and notEmpty($data.objeto_auto)),\n      \"bloco\": $raiz + \".objeto_auto\",\n      \"campo\": \"objeto_auto\",\n      \"valor\": $data.objeto_auto,\n      \"erros\": [{\n        \"codigo\": \"ESRO0002\",\n        \"mensagem\": \"Bloco 'objeto_auto' é obrigatório quando houver coberturas dos ramos 0531, 0520, 0553 e 0542.\"\n      }]\n    },\n    {\n      \"condition\": any([for($data.cobertura_risco_seguro) contains(.grupo_ramo, [\"0531\", \"0520\", \"0553\", \"0542\"])]) or (not(any([for($data.cobertura_risco_seguro) contains(.grupo_ramo, [\"0531\", \"0520\", \"0553\", \"0542\"])])) and (not(notEmpty($data.objeto_auto)))),\n      \"bloco\": $raiz + \".objeto_auto\", \n      \"campo\": \"objeto_auto\",\n      \"valor\": $data.objeto_auto,\n      \"erros\": [{\n        \"codigo\": \"ESRO0002\",\n        \"mensagem\": \"Bloco 'objeto_auto' não deve ser preenchido quando não houver coberturas dos ramos 0531, 0520, 0553 e 0542.\"\n      }]\n    },\n    flatten([\n      for($data.objeto_auto) \n        [\n          {\n            \"condition\": .possui_identificacao == false or (.possui_identificacao == true and notEmpty(.placa)),\n            \"bloco\": $raiz + \".cobertura_risco_seguro.objeto_auto\",\n            \"campo\": \"placa\",\n            \"valor\": .placa,\n              \"erros\": [{\n                \"codigo\": \"ESRO0012\",\n                \"mensagem\": \"'Placa' é obrigatório em 'objeto_auto' quando 'possui_identificacao' for verdadeiro\"\n              }]\n          },\n          {\n            \"condition\": .possui_identificacao == false or (.possui_identificacao == true and notEmpty(.renavam)),\n            \"bloco\": $raiz + \".cobertura_risco_seguro.objeto_auto\",\n            \"campo\": \"renavam\",\n            \"valor\": .renavam,\n              \"erros\": [{\n                \"codigo\": \"ESRO0012\",\n                \"mensagem\": \"'Renavam' é obrigatório em 'objeto_auto' quando 'possui_identificacao' for verdadeiro\"\n              }]\n          },\n          {\n            \"condition\": .possui_cobertura_casco == false or (.possui_cobertura_casco == true and notEmpty(.modalidade_casco)),\n            \"bloco\": $raiz + \".cobertura_risco_seguro.objeto_auto\",\n            \"campo\": \"modalidade_casco\",\n            \"valor\": .modalidade_casco,\n              \"erros\": [{\n                \"codigo\": \"ESRO0012\",\n                \"mensagem\": \"'Modalidade de casco' é obrigatório em 'objeto_auto' quando 'possui_cobertura_casco' for verdadeiro\"\n              }]\n          },\n          {\n            \"condition\": .possui_cobertura_casco == false or (.possui_cobertura_casco == true and notEmpty(.tabela_valor_medio)),\n            \"bloco\": $raiz + \".cobertura_risco_seguro.objeto_auto\",\n            \"campo\": \"tabela_valor_medio\",\n            \"valor\": .tabela_valor_medio,\n              \"erros\": [{\n                \"codigo\": \"ESRO0012\",\n                \"mensagem\": \"'tabela_valor_medio' é obrigatório em 'objeto_auto' quando 'possui_cobertura_casco' for verdadeiro\"\n              }]\n          },\n          {\n            \"condition\": .modalidade_casco != 3 or (.modalidade_casco == 3 and notEmpty(.descricao_modalidade_casco)),\n            \"bloco\": $raiz + \".cobertura_risco_seguro.objeto_auto\",\n            \"campo\": \"descricao_modalidade_casco\",\n            \"valor\": .descricao_modalidade_casco,\n              \"erros\": [{\n                \"codigo\": \"ESRO0012\",\n                \"mensagem\": \"'descricao_modalidade_casco' é obrigatório em 'objeto_auto' quando 'modalidade_casco' for igual a 3\"\n              }]\n          },\n          {\n            \"condition\": .modalidade_casco != 1 or (.modalidade_casco == 1 and notEmpty(.percentual_tabela_referencia)),\n            \"bloco\": $raiz + \".cobertura_risco_seguro.objeto_auto\",\n            \"campo\": \"percentual_tabela_referencia\",\n            \"valor\": .percentual_tabela_referencia,\n              \"erros\": [{\n                \"codigo\": \"ESRO0012\",\n                \"mensagem\": \"'percentual_tabela_referencia' é obrigatório em 'objeto_auto' quando 'modalidade_casco' for igual a 1\"\n              }]\n          },\n          // Validações do Bloco 'objeto_auto' -\u003e 'pessoas_auto'\n          {\n            \"condition\": not(any([for($data.cobertura_risco_seguro) contains(.grupo_ramo, [\"0531\", \"0520\", \"0553\", \"0542\"])]) and contains(.tipo, [\"4\", \"5\"])) or (any([for($data.cobertura_risco_seguro) contains(.grupo_ramo, [\"0531\", \"0520\", \"0553\", \"0542\"])]) and contains(.tipo, [\"4\", \"5\"]) and notEmpty(.pessoas_auto)),\n            \"bloco\": $raiz + \".objeto_auto.pessoas_auto\",\n            \"campo\": \"pessoas_auto\",\n            \"valor\": .pessoas_auto,\n            \"erros\": [{\n              \"codigo\": \"ESRO0002\",\n              \"mensagem\": \"Bloco 'pessoas_auto' é obrigatório quando houver coberturas dos ramos 0531, 0520, 0553, 0542 e o tipo do objeto for 4 (Automóvel) ou 5 (Condutor).\"\n            }]\n          },\n          {\n            \"condition\": (any([for($data.cobertura_risco_seguro) contains(.grupo_ramo, [\"0531\", \"0520\", \"0553\", \"0542\"])]) and contains(.tipo, [\"4\", \"5\"])) or (not(any([for($data.cobertura_risco_seguro) contains(.grupo_ramo, [\"0531\", \"0520\", \"0553\", \"0542\"])]) and contains(.tipo, [\"4\", \"5\"])) and (not(notEmpty(.pessoas_auto)))),\n            \"bloco\": $raiz + \".objeto_auto.pessoas_auto\", \n            \"campo\": \"pessoas_auto\",\n            \"valor\": .pessoas_auto,\n            \"erros\": [{\n              \"codigo\": \"ESRO0002\",\n              \"mensagem\": \"Bloco 'pessoas_auto' não deve ser preenchido quando não houver coberturas dos ramos 0531, 0520, 0553, 0542 ou quando o tipo do objeto não for 4 (Automóvel) ou 5 (Condutor).\"\n            }]\n          }\n        ]\n        +\n        [\n          for(.pessoas_auto)\n          [\n            {\n              \"condition\": .codigo_condutor == null or validarDocumento(.codigo_condutor),\n              \"bloco\": $raiz + \".objeto_auto.pessoas_auto\",\n              \"campo\": \"codigo_condutor\",\n              \"valor\": .codigo_condutor,\n              \"erros\": [{\n                \"codigo\": \"ESRO0018\",\n                \"mensagem\": \"Para 'pessoas_auto' em objeto_auto, o código do condutor informado é inválido (dígito verificador incorreto).\"\n              }]\n            }\n          ]\n        ]\n    ]),\n\n    // Validações do Bloco 'premio_contribuicao'\n    {\n      \"condition\": $data.premio_contribuicao.valor_total_real \u003e= 0,\n      \"bloco\": $raiz + \".premio_contribuicao\",\n      \"campo\": \"valor_total_real\",\n      \"valor\": $data.premio_contribuicao.valor_total_real,\n      \"erros\": [{\n        \"codigo\": \"ESRO0017\",\n        \"mensagem\": \"O 'valor_total_real' em 'premio_contribuicao' deve ser maior ou igual a zero.\"\n      }]\n    },\n    {\n      \"condition\": $data.premio_contribuicao.adicional_fracionamento \u003e= 0,\n      \"bloco\": $raiz + \".premio_contribuicao\",\n      \"campo\": \"adicional_fracionamento\",\n      \"valor\": $data.premio_contribuicao.adicional_fracionamento,\n      \"erros\": [{\n        \"codigo\": \"ESRO0017\",\n        \"mensagem\": \"O 'adicional_fracionamento' em 'premio_contribuicao' deve ser maior ou igual a zero.\"\n      }]\n    },\n    {\n      \"condition\": $data.percentual_retido == 100 or ($data.percentual_retido \u003c 100 and notEmpty($data.premio_contribuicao.cessionarias_cosseguro)),\n      \"bloco\": $raiz + \".premio_contribuicao.cessionarias_cosseguro\",\n      \"campo\": \"cessionarias_cosseguro\",\n      \"valor\": $data.premio_contribuicao.cessionarias_cosseguro,\n      \"erros\": [{\n        \"codigo\": \"ESRO0012\",\n        \"mensagem\": \"Bloco 'cessionarias_cosseguro' é obrigatório quando 'percentual_retido' for inferior a 100.\"\n      }]\n    },\n    // Validações do campo numero_parcelas baseado no tipo de prêmio\n    // 1. Para prêmio único: deve ser 1 parcela quando periodicidade_premio = 0\n    {\n      \"condition\": not($tem_cobertura) or not($tem_premio_unico) or ($tem_premio_unico and $numero_parcelas == 1),\n      \"bloco\": $raiz + \".premio_contribuicao\",\n      \"campo\": \"numero_parcelas\",\n      \"valor\": $numero_parcelas,\n      \"erros\": [{\n        \"codigo\": \"ESRO0012\",\n        \"mensagem\": \"Para prêmio único (periodicidade_premio = 0), o campo 'numero_parcelas' deve ser preenchido com valor 1.\"\n      }]\n    },\n    // 2. Para prêmio parcelado: quando prêmio único mas dividido em parcelas (entre 2 e 24)\n    {\n      \"condition\": not($tem_premio_unico and $numero_parcelas \u003e 1) or ($numero_parcelas \u003e= 2 and $numero_parcelas \u003c= 24),\n      \"bloco\": $raiz + \".premio_contribuicao\",\n      \"campo\": \"numero_parcelas\",\n      \"valor\": $numero_parcelas,\n      \"erros\": [{\n        \"codigo\": \"ESRO0012\", \n        \"mensagem\": \"Para prêmio parcelado, o campo 'numero_parcelas' deve estar entre 2 e 24.\"\n      }]\n    },\n    // 3. Para prêmio periódico com vigência vitalícia: deve ser 999\n    {\n      \"condition\": not($tem_vigencia_vitalicia) or ($tem_vigencia_vitalicia and $numero_parcelas == 999),\n      \"bloco\": $raiz + \".premio_contribuicao\",\n      \"campo\": \"numero_parcelas\", \n      \"valor\": $numero_parcelas,\n      \"erros\": [{\n        \"codigo\": \"ESRO0012\",\n        \"mensagem\": \"Para prêmio periódico em apólices/certificados com vigência vitalícia, o campo 'numero_parcelas' deve ser 999.\"\n      }]\n    },\n    \n    // 4. Validação geral: numero_parcelas deve ser positivo\n    {\n      \"condition\": $numero_parcelas \u003e 0,\n      \"bloco\": $raiz + \".premio_contribuicao\",\n      \"campo\": \"numero_parcelas\",\n      \"valor\": $numero_parcelas,\n      \"erros\": [{\n        \"codigo\": \"ESRO0017\",\n        \"mensagem\": \"O campo 'numero_parcelas' deve ser maior que zero.\"\n      }]\n    },\n\n    // Validações do bloco 'automovel'\n    {\n      \"condition\": not(contains($data.cobertura_risco_seguro[0].grupo_ramo, [\"0531\", \"0520\", \"0553\", \"0542\"])) or (contains($data.cobertura_risco_seguro[0].grupo_ramo, [\"0531\", \"0520\", \"0553\", \"0542\"]) and size($data.automovel) \u003e 0),\n      \"bloco\": $raiz,\n      \"campo\": \"automovel\",\n      \"valor\": $data.automovel,\n      \"erros\": [{\n        \"codigo\": \"ESRO0002\",\n        \"mensagem\": \"Bloco 'automovel' é obrigatório quando o grupo_ramo for 0531, 0520, 0553 ou 0542.\"\n      }]\n    },\n    {\n      \"condition\": not(any([for($data.cobertura_risco_seguro) contains(.grupo_ramo, [\"0531\"])])) or (any([for($data.cobertura_risco_seguro) contains(.grupo_ramo, [\"0531\"])]) and notEmpty($data.automovel.rede_reparacao)),\n      \"bloco\": $raiz + \".automovel\",\n      \"campo\": \"rede_reparacao\",\n      \"valor\": $data.automovel.rede_reparacao,\n      \"erros\": [{\n        \"codigo\": \"ESRO0002\",\n        \"mensagem\": \"Campo 'rede_reparacao' é obrigatório para apólices com coberturas do ramo 0531.\"\n      }]\n    },\n    {\n      \"condition\": not(any([for($data.cobertura_risco_seguro) contains(.grupo_ramo, [\"0531\"])])) or (any([for($data.cobertura_risco_seguro) contains(.grupo_ramo, [\"0531\"])]) and notEmpty($data.automovel.tipo_pecas)),\n      \"bloco\": $raiz + \".automovel\",\n      \"campo\": \"tipo_pecas\",\n      \"valor\": $data.automovel.tipo_pecas,\n      \"erros\": [{\n        \"codigo\": \"ESRO0002\",\n        \"mensagem\": \"Campo 'tipo_pecas' é obrigatório para apólices com coberturas do ramo 0531.\"\n      }]\n    },\n    {\n      \"condition\": not(any([for($data.cobertura_risco_seguro) contains(.grupo_ramo, [\"0531\"])])) or (any([for($data.cobertura_risco_seguro) contains(.grupo_ramo, [\"0531\"])]) and notEmpty($data.automovel.classificacao_pecas)),\n      \"bloco\": $raiz + \".automovel\",\n      \"campo\": \"classificacao_pecas\",\n      \"valor\": $data.automovel.classificacao_pecas,\n      \"erros\": [{\n        \"codigo\": \"ESRO0002\",\n        \"mensagem\": \"Campo 'classificacao_pecas' é obrigatório para apólices com coberturas do ramo 0531.\"\n      }]\n    },\n    {\n      \"condition\": not(any([for($data.cobertura_risco_seguro) contains(.grupo_ramo, [\"0531\"])])) or (any([for($data.cobertura_risco_seguro) contains(.grupo_ramo, [\"0531\"])]) and notEmpty($data.automovel.nacionalidade_pecas)),\n      \"bloco\": $raiz + \".automovel\",\n      \"campo\": \"nacionalidade_pecas\",\n      \"valor\": $data.automovel.nacionalidade_pecas,\n      \"erros\": [{\n        \"codigo\": \"ESRO0002\",\n        \"mensagem\": \"Campo 'nacionalidade_pecas' é obrigatório para apólices com coberturas do ramo 0531.\"\n      }]\n    },\n    {\n      \"condition\": not(any([for($data.cobertura_risco_seguro) contains(.grupo_ramo, [\"0531\"])])) or (any([for($data.cobertura_risco_seguro) contains(.grupo_ramo, [\"0531\"])]) and notEmpty($data.automovel.tipo_indenizacao)),\n      \"bloco\": $raiz + \".automovel\",\n      \"campo\": \"tipo_indenizacao\",\n      \"valor\": $data.automovel.tipo_indenizacao,\n      \"erros\": [{\n        \"codigo\": \"ESRO0002\",\n        \"mensagem\": \"Campo 'tipo_indenizacao' é obrigatório para apólices com coberturas do ramo 0531.\"\n      }]\n    },\n    {\n      \"condition\": not(any([for($data.cobertura_risco_seguro) contains(.grupo_ramo, [\"0531\"])])) or (any([for($data.cobertura_risco_seguro) contains(.grupo_ramo, [\"0531\"])]) and notEmpty($data.automovel.percentual_indenizacao_parcial)),\n      \"bloco\": $raiz + \".automovel\",\n      \"campo\": \"percentual_indenizacao_parcial\",\n      \"valor\": $data.automovel.percentual_indenizacao_parcial,\n      \"erros\": [{\n        \"codigo\": \"ESRO0002\",\n        \"mensagem\": \"Campo 'percentual_indenizacao_parcial' é obrigatório para apólices com coberturas do ramo 0531.\"\n      }]\n    },\n    {\n      \"condition\": not(any([for($data.cobertura_risco_seguro) contains(.grupo_ramo, [\"0531\"])])) or (any([for($data.cobertura_risco_seguro) contains(.grupo_ramo, [\"0531\"])]) and notEmpty($data.automovel.percentual_lmi)),\n      \"bloco\": $raiz + \".automovel\",\n      \"campo\": \"percentual_lmi\",\n      \"valor\": $data.automovel.percentual_lmi,\n      \"erros\": [{\n        \"codigo\": \"ESRO0002\",\n        \"mensagem\": \"Campo 'percentual_lmi' é obrigatório para apólices com coberturas do ramo 0531.\"\n      }]\n    },\n    {\n      \"condition\": not(any([for($data.cobertura_risco_seguro) contains(.grupo_ramo, [\"0531\"])])) or (any([for($data.cobertura_risco_seguro) contains(.grupo_ramo, [\"0531\"])]) and notEmpty($data.automovel.dias_cobertura)),\n      \"bloco\": $raiz + \".automovel\",\n      \"campo\": \"dias_cobertura\",\n      \"valor\": $data.automovel.dias_cobertura,\n      \"erros\": [{\n        \"codigo\": \"ESRO0002\",\n        \"mensagem\": \"Campo 'dias_cobertura' é obrigatório para apólices com coberturas do ramo 0531.\"\n      }]\n    },\n    {\n      \"condition\": not(any([for($data.cobertura_risco_seguro) contains(.grupo_ramo, [\"0520\", \"0531\", \"0542\", \"0553\"])])) or (any([for($data.cobertura_risco_seguro) contains(.grupo_ramo, [\"0520\", \"0531\", \"0542\", \"0553\"])]) and notEmpty($data.automovel.cobertura_vinculada)),\n      \"bloco\": $raiz + \".automovel\",\n      \"campo\": \"cobertura_vinculada\",\n      \"valor\": $data.automovel.cobertura_vinculada,\n      \"erros\": [{\n        \"codigo\": \"ESRO0002\",\n        \"mensagem\": \"Campo 'cobertura_vinculada' é obrigatório para apólices com coberturas do ramo 0531.\"\n      }]\n    }\n  ])\n\ndef validation_cobertura_franquia(cob)\n  flatten([\n    for($cob.franquia)\n    [\n      {\n        \"condition\": .franquia_tipo != 99 or (.franquia_tipo == 99 and notEmpty(.descricao_tipo_franquia)),\n        \"bloco\": $raiz + \".cobertura_risco_seguro.franquia\",\n        \"campo\": \"descricao_tipo_franquia\",\n        \"valor\": .descricao_tipo_franquia,\n        \"erros\": [{\n          \"codigo\": \"ESRO0012\",\n          \"mensagem\": \"Para 'franquia' em cobertura, a descrição do tipo de franquia é obrigatória quando 'franquia_tipo' for 99.\"\n        }]\n      },\n      {\n        \"condition\": .franquia_aplicacao != 1 or (.franquia_aplicacao == 1 and notEmpty(.franquia_valor)),\n        \"bloco\": $raiz + \".cobertura_risco_seguro.franquia\",\n        \"campo\": \"franquia_valor\",\n        \"valor\": .franquia_valor,\n        \"erros\": [{\n          \"codigo\": \"ESRO0012\",\n          \"mensagem\": \"Para 'franquia' em cobertura, o valor da franquia é obrigatório quando 'franquia_aplicacao' for 1.\"\n        }]\n      },\n      { // a franquia_valor não pode ser preenchida quando a franquia_aplicacao for diferente de 1\n        \"condition\": .franquia_aplicacao == 1 or (.franquia_aplicacao != 1 and not(notEmpty(.franquia_valor))),\n        \"bloco\": $raiz + \".cobertura_risco_seguro.franquia\",\n        \"campo\": \"franquia_valor\",\n        \"valor\": .franquia_valor,\n        \"erros\": [{\n          \"codigo\": \"ESRO0012\",\n          \"mensagem\": \"Para 'franquia' em cobertura, o valor da franquia não deve ser preenchido quando 'franquia_aplicacao' for diferente de 1.\"\n        }]\n      },\n      {\n        \"condition\": .franquia_aplicacao != 2 or (.franquia_aplicacao == 2 and notEmpty(.franquia_prazo)),\n        \"bloco\": $raiz + \".cobertura_risco_seguro.franquia\",\n        \"campo\": \"franquia_prazo\",\n        \"valor\": .franquia_prazo,\n        \"erros\": [{\n          \"codigo\": \"ESRO0012\",\n          \"mensagem\": \"Para 'franquia' em cobertura, o campo 'franquia_prazo' é obrigatório quando 'franquia_aplicacao' for 2.\"\n        }]\n      },\n      { // a franquia_prazo não pode ser preenchida quando a franquia_aplicacao for diferente de 2\n        \"condition\": .franquia_aplicacao == 2 or (.franquia_aplicacao != 2 and not(notEmpty(.franquia_prazo))),\n        \"bloco\": $raiz + \".cobertura_risco_seguro.franquia\",\n        \"campo\": \"franquia_prazo\",\n        \"valor\": .franquia_prazo,\n        \"erros\": [{\n          \"codigo\": \"ESRO0012\",\n          \"mensagem\": \"Para 'franquia' em cobertura, o campo 'franquia_prazo' não deve ser preenchido quando 'franquia_aplicacao' for diferente de 2.\"\n        }]\n      },\n      {\n        \"condition\": .franquia_aplicacao != 2 or (.franquia_aplicacao == 2 and notEmpty(.franquia_periodicidade)),\n        \"bloco\": $raiz + \".cobertura_risco_seguro.franquia\",\n        \"campo\": \"franquia_periodicidade\",\n        \"valor\": .franquia_periodicidade,\n        \"erros\": [{\n          \"codigo\": \"ESRO0012\",\n          \"mensagem\": \"Para 'franquia' em cobertura, o campo 'franquia_periodicidade' é obrigatório quando 'franquia_aplicacao' for 2.\"\n        }]\n      },\n      { // a franquia_periodicidade não pode ser preenchida quando a franquia_aplicacao for diferente de 2\n        \"condition\": .franquia_aplicacao == 2 or (.franquia_aplicacao != 2 and not(notEmpty(.franquia_periodicidade))),\n        \"bloco\": $raiz + \".cobertura_risco_seguro.franquia\",\n        \"campo\": \"franquia_periodicidade\",\n        \"valor\": .franquia_periodicidade,\n        \"erros\": [{\n          \"codigo\": \"ESRO0012\",\n          \"mensagem\": \"Para 'franquia' em cobertura, o campo 'franquia_periodicidade' não deve ser preenchido quando 'franquia_aplicacao' for diferente de 2.\"\n        }]\n      },\n      {\n        \"condition\": .franquia_aplicacao != 2 or (.franquia_aplicacao == 2 and notEmpty(.franquia_periodicidade_dias)),\n        \"bloco\": $raiz + \".cobertura_risco_seguro.franquia\",\n        \"campo\": \"franquia_periodicidade_dias\",\n        \"valor\": .franquia_periodicidade_dias,\n        \"erros\": [{\n          \"codigo\": \"ESRO0012\",\n          \"mensagem\": \"Para 'franquia' em cobertura, o campo 'franquia_periodicidade_dias' é obrigatório quando 'franquia_aplicacao' for 2.\"\n        }]\n      },\n      { // a franquia_periodicidade_dias não pode ser preenchida quando a franquia_aplicacao for diferente de 2\n        \"condition\": .franquia_aplicacao == 2 or (.franquia_aplicacao != 2 and not(notEmpty(.franquia_periodicidade_dias))),\n        \"bloco\": $raiz + \".cobertura_risco_seguro.franquia\",\n        \"campo\": \"franquia_periodicidade_dias\",\n        \"valor\": .franquia_periodicidade_dias,\n        \"erros\": [{\n          \"codigo\": \"ESRO0012\",\n          \"mensagem\": \"Para 'franquia' em cobertura, o campo 'franquia_periodicidade_dias' não deve ser preenchido quando 'franquia_aplicacao' for diferente de 2.\"\n        }]\n      },\n      {\n        \"condition\": .franquia_aplicacao != 3 or (.franquia_aplicacao == 3 and notEmpty(.franquia_percentual)),\n        \"bloco\": $raiz + \".cobertura_risco_seguro.franquia\",\n        \"campo\": \"franquia_percentual\",\n        \"valor\": .franquia_percentual,\n        \"erros\": [{\n          \"codigo\": \"ESRO0012\",\n          \"mensagem\": \"Para 'franquia' em cobertura, o campo 'franquia_percentual' é obrigatório quando 'franquia_aplicacao' for 3.\"\n        }]\n      },\n      { // a franquia_percentual não pode ser preenchida quando a franquia_aplicacao for diferente de 3\n        \"condition\": .franquia_aplicacao == 3 or (.franquia_aplicacao != 3 and not(notEmpty(.franquia_percentual))),\n        \"bloco\": $raiz + \".cobertura_risco_seguro.franquia\",\n        \"campo\": \"franquia_percentual\",\n        \"valor\": .franquia_percentual,\n        \"erros\": [{\n          \"codigo\": \"ESRO0012\",\n          \"mensagem\": \"Para 'franquia' em cobertura, o campo 'franquia_percentual' não deve ser preenchido quando 'franquia_aplicacao' for diferente de 3.\"\n        }]\n      },\n      { // Campo 'possui_franquia_ind_integr' obrigatório quando grupo_ramo for 0531\n        \"condition\": $cob.grupo_ramo != \"0531\" or ($cob.grupo_ramo == \"0531\" and notEmpty($cob.franquia.possui_franquia_ind_integr)),\n        \"bloco\": $raiz + \".cobertura_risco_seguro.franquia\",\n        \"campo\": \"possui_franquia_ind_integr\",\n        \"valor\": $cob.franquia.possui_franquia_ind_integr,\n        \"erros\": [{\n          \"codigo\": \"ESRO0012\",\n          \"mensagem\": \"Para 'franquia' em cobertura, o campo 'possui_franquia_ind_integr' é obrigatório quando o 'grupo_ramo' for 0531.\"\n        }]\n      }\n    ]\n  ])\n\ndef validation_cobertura_pessoas_dependente(cob)\n  flatten([\n    for($cob.pessoas)\n    [\n      {\n        \"condition\": not(.inclusao_dependentes) or (.inclusao_dependentes and notEmpty(.dependente)),\n        \"bloco\": $raiz + \".cobertura_risco_seguro.pessoas\", \n        \"campo\": \"dependente\",\n        \"valor\": .dependente,\n        \"erros\": [{\n          \"codigo\": \"ESRO0002\",\n          \"mensagem\": \"Bloco 'dependente' é obrigatório quando 'inclusao_dependentes' for verdadeiro em 'pessoas' da cobertura.\"\n        }]\n      },\n      flatten([\n        for(.dependente)\n        [\n          {\n            \"condition\": .tipo_documento != 1 or (.tipo_documento == 1 and validarCPF(.documento)),\n            \"bloco\": $raiz + \".cobertura_risco_seguro.pessoas.dependente\",\n            \"campo\": \"documento\",\n            \"valor\": .documento,\n            \"erros\": [{\n              \"codigo\": \"ESRO0018\",\n              \"mensagem\": \"Para 'dependente' em cobertura, o CPF informado é inválido (dígito verificador incorreto).\"\n            }]\n          },\n          {\n            \"condition\": .tipo_documento != 2 or (.tipo_documento == 2 and validarCNPJ(.documento)),\n            \"bloco\": $raiz + \".cobertura_risco_seguro.pessoas.dependente\",\n            \"campo\": \"documento\",\n            \"valor\": .documento,\n            \"erros\": [{\n              \"codigo\": \"ESRO0019\",\n              \"mensagem\": \"Para 'dependente' em cobertura, o CNPJ informado é inválido (dígito verificador incorreto).\"\n            }]\n          }\n        ] if(.dependente and size(.dependente) \u003e 0)\n      ])\n    ]\n  ])\n\n{\n  \"validations\": $validations,\n  \"errors\": $errors + flatten([ \n    for($validations) {\n      \"bloco\": .bloco,\n      \"campo\": .campo,\n      \"valor\": .valor,\n      \"erros\": .erros\n    } if(not(.condition) and . != null)\n  ])\n}",
+          "payload": "{{ message.$ }}",
+          "rawMode": false
+        },
+        "stepName": "Validações adicionais",
+        "type": "connector"
+      },
+      {
+        "id": "bb9f5d3b-543f-4d47-9aad-02961d5b1cf4",
+        "name": "",
+        "otherwise": "Validações adicionais - OK  (2)",
+        "stepName": "Choice",
+        "type": "choice",
+        "when": [
+          {
+            "jsonPath": "$.[?(@.errors.length() \u003e 0)]",
+            "target": "Existem erros  (2)"
+          }
+        ]
+      }
+    ],
+    "1c7fd661-0b4b-43da-a20d-44465fb60237-onExceptionTrack": [
+      {
+        "id": "696ae0dd-5d64-4c0a-83e7-1b9eb54cc6ef",
+        "name": "throw-error-connector",
+        "params": {
+          "customError": "{{ message.$ }}",
+          "customErrorEnabled": true
+        },
+        "stepName": "Throw Error",
+        "type": "connector"
+      }
+    ],
+    "1c7fd661-0b4b-43da-a20d-44465fb60237-onProcessTrack": [
+      {
+        "doubleBracesAlias": "session-management-22",
+        "fields": [
+          "file",
+          "data"
+        ],
+        "id": "c60a8f58-176f-4ba6-a8c2-8897a3333b01",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Get data, file",
+        "type": "session-management"
+      },
+      {
+        "id": "a9f84cd1-9a24-4828-8412-607aa40e6725",
+        "name": "",
+        "otherwise": "Não existe bloco objeto_rural  (4)",
+        "stepName": "Choice",
+        "type": "choice",
+        "when": [
+          {
+            "jsonPath": "$.[?(@.data.objeto_rural \u0026\u0026 @.data.objeto_rural.length() \u003e 0)]",
+            "target": "Existe bloco objeto_rural  (4)"
+          }
+        ]
+      }
+    ],
+    "2ab1a997-a422-46a7-89fa-126dd6b82d07-onExceptionTrack": [
+      {
+        "id": "a04a41d4-a8ea-4a29-b571-21519d4b6b2c",
+        "name": "throw-error-connector",
+        "params": {
+          "customError": "{{ message.$ }}",
+          "customErrorEnabled": true
+        },
+        "stepName": "Throw Error",
+        "type": "connector"
+      }
+    ],
+    "2ab1a997-a422-46a7-89fa-126dd6b82d07-onProcessTrack": [
+      {
+        "doubleBracesAlias": "session-management-45",
+        "fields": [
+          "file",
+          "data"
+        ],
+        "id": "8a6cbc35-6871-419e-a005-4370a1fe4341",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Get data, file",
+        "type": "session-management"
+      },
+      {
+        "id": "0d8ce2fe-92f3-4e60-9e82-43bd558dfb2d",
+        "name": "",
+        "otherwise": "Não existe bloco cobertura_risco_seguro (13)",
+        "stepName": "Choice",
+        "type": "choice",
+        "when": [
+          {
+            "jsonPath": "$.[?(@.data.cobertura_risco_seguro \u0026\u0026 @.data.cobertura_risco_seguro.length() \u003e 0)]",
+            "target": "Existe bloco cobertura_risco_seguro (2)"
+          }
+        ]
+      }
+    ],
+    "2c97e553-94f8-4056-bfb5-0494b4e7beda-onExceptionTrack": [
+      {
+        "id": "7146cceb-5624-4548-a831-e7e59c35f257",
+        "name": "throw-error-connector",
+        "params": {
+          "customError": "{{ message.$ }}",
+          "customErrorEnabled": true
+        },
+        "stepName": "Throw Error",
+        "type": "connector"
+      }
+    ],
+    "2c97e553-94f8-4056-bfb5-0494b4e7beda-onProcessTrack": [
+      {
+        "doubleBracesAlias": "session-management-21",
+        "fields": [
+          "file",
+          "data"
+        ],
+        "id": "f1689326-a6b8-49e2-9499-b2420e019a67",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Get data, file",
+        "type": "session-management"
+      },
+      {
+        "id": "ab6542be-6186-438e-9d37-723059116866",
+        "name": "block-execution-connector",
+        "params": {
+          "onException": "ab6542be-6186-438e-9d37-723059116866-onExceptionTrack",
+          "onProcess": "ab6542be-6186-438e-9d37-723059116866-onProcessTrack"
+        },
+        "stepName": "Tabela de Clientes Núclea (codigo_seguradora)",
+        "type": "connector"
+      },
+      {
+        "id": "8978b176-3ba4-4406-a7a3-89b7fc0c0aa2",
+        "name": "block-execution-connector",
+        "params": {
+          "onException": "8978b176-3ba4-4406-a7a3-89b7fc0c0aa2-onExceptionTrack",
+          "onProcess": "8978b176-3ba4-4406-a7a3-89b7fc0c0aa2-onProcessTrack"
+        },
+        "stepName": "Tabela Grupo-Ramo (cobertura_risco)",
+        "type": "connector"
+      },
+      {
+        "id": "b19ca589-153b-45f5-a318-73b637851ef6",
+        "name": "block-execution-connector",
+        "params": {
+          "onException": "b19ca589-153b-45f5-a318-73b637851ef6-onExceptionTrack",
+          "onProcess": "b19ca589-153b-45f5-a318-73b637851ef6-onProcessTrack"
+        },
+        "stepName": "Tabela Grupo-Ramo (exterior)",
+        "type": "connector"
+      },
+      {
+        "id": "2ab1a997-a422-46a7-89fa-126dd6b82d07",
+        "name": "block-execution-connector",
+        "params": {
+          "onException": "2ab1a997-a422-46a7-89fa-126dd6b82d07-onExceptionTrack",
+          "onProcess": "2ab1a997-a422-46a7-89fa-126dd6b82d07-onProcessTrack"
+        },
+        "stepName": "Tabela de Coberturas",
+        "type": "connector"
+      },
+      {
+        "id": "1c7fd661-0b4b-43da-a20d-44465fb60237",
+        "name": "block-execution-connector",
+        "params": {
+          "onException": "1c7fd661-0b4b-43da-a20d-44465fb60237-onExceptionTrack",
+          "onProcess": "1c7fd661-0b4b-43da-a20d-44465fb60237-onProcessTrack"
+        },
+        "stepName": "Tabela Culturas",
+        "type": "connector"
+      },
+      {
+        "id": "93659799-3bc8-44e8-a4cc-6432b18f0cc1",
+        "name": "block-execution-connector",
+        "params": {
+          "onException": "93659799-3bc8-44e8-a4cc-6432b18f0cc1-onExceptionTrack",
+          "onProcess": "93659799-3bc8-44e8-a4cc-6432b18f0cc1-onProcessTrack"
+        },
+        "stepName": "Tabela Categorias Tarifárias",
+        "type": "connector"
+      },
+      {
+        "id": "bd05e2f3-0019-4a53-b1c3-66206f546b20",
+        "name": "block-execution-connector",
+        "params": {
+          "onException": "bd05e2f3-0019-4a53-b1c3-66206f546b20-onExceptionTrack",
+          "onProcess": "bd05e2f3-0019-4a53-b1c3-66206f546b20-onProcessTrack"
+        },
+        "stepName": "Tabela Municipios IBGE - municipio_rural",
+        "type": "connector"
+      },
+      {
+        "id": "0f71ce78-4055-4353-ace2-1115337c7cd3",
+        "name": "block-execution-connector",
+        "params": {
+          "onException": "0f71ce78-4055-4353-ace2-1115337c7cd3-onExceptionTrack",
+          "onProcess": "0f71ce78-4055-4353-ace2-1115337c7cd3-onProcessTrack"
+        },
+        "stepName": "Tabela Municipios IBGE - municipio_risco",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "session-management-33",
+        "fields": [
+          "file",
+          "data"
+        ],
+        "id": "005f5354-8edb-457f-a2d8-f8ab74c828a8",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Get data, file",
+        "type": "session-management"
+      }
+    ],
+    "71f699a2-82c4-4268-a2b0-0ccf85ffe704-onExceptionTrack": [
+      {
+        "id": "be50bf0a-7aec-4ca1-a659-eb23ed82d223",
+        "name": "throw-error-connector",
+        "params": {
+          "customError": "{{ message.$ }}",
+          "customErrorEnabled": true
+        },
+        "stepName": "Throw Error",
+        "type": "connector"
+      }
+    ],
+    "71f699a2-82c4-4268-a2b0-0ccf85ffe704-onProcessTrack": [
+      {
+        "doubleBracesAlias": "session-management-12",
+        "fields": [
+          "file",
+          "data"
+        ],
+        "id": "601c5c07-25df-4e89-b785-525f019d7888",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Get file, data",
+        "type": "session-management"
+      },
+      {
+        "accountLabel": "dgb-internal-object-store-account",
+        "doubleBracesAlias": "object-store-1",
+        "id": "f37e2015-aec0-4090-bdaf-7d32e0f30399",
+        "name": "object-store-connector",
+        "params": {
+          "failOnError": false,
+          "isolated": false,
+          "limit": "0",
+          "objectId": "{{ CONCAT(message.data.apolice_codigo, \"-\", message.data.certificado_codigo, \"-\", message.data.codigo_seguradora) }}",
+          "objectStore": "base-temp-documentos",
+          "operation": "FIND",
+          "skip": "0",
+          "sort": "{}",
+          "unique": true
+        },
+        "stepName": "Find base-temp-doc",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "session-management-42",
+        "fields": [
+          "file",
+          "data"
+        ],
+        "id": "d9cefe21-39b9-4a38-8b96-231e380bc088",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Get file, data",
+        "type": "session-management"
+      },
+      {
+        "id": "d70bd086-1a25-49f3-9ee7-bc0c91597426",
+        "name": "",
+        "otherwise": "RowCount \u003e 0 (2)",
+        "stepName": "Choice",
+        "type": "choice",
+        "when": [
+          {
+            "jsonPath": "$.[?((@.rowCount == 0 \u0026\u0026 @.data.retificacao_registro == false) || (@.rowCount \u003e 0 \u0026\u0026 @.data.retificacao_registro == true))]",
+            "target": "rowCount = 0 e não é retificação ou \u003e 0 e é retificação (2)"
+          },
+          {
+            "jsonPath": "$.[?(@.rowCount == 0 \u0026\u0026 @.data.retificacao_registro == false)]",
+            "target": "RowCount == 0 e Retificação (2)"
+          }
+        ]
+      }
+    ],
+    "78057b24-3cf8-4fa1-8de0-47f849b2388f-onExceptionTrack": [
+      {
+        "id": "659d7bea-021e-4550-9e92-02e4667a8f10",
+        "name": "throw-error-connector",
+        "params": {
+          "customError": "{{ message.$ }}",
+          "customErrorEnabled": true
+        },
+        "stepName": "Throw Error",
+        "type": "connector"
+      }
+    ],
+    "78057b24-3cf8-4fa1-8de0-47f849b2388f-onProcessTrack": [
+      {
+        "doubleBracesAlias": "json-validator-v2-1",
+        "id": "5ef9f7dc-d21b-49be-a5ac-ed95bd41b84f",
+        "name": "validator-connector-v2",
+        "params": {
+          "detectDraftVersion": true,
+          "failOnError": false,
+          "jsonPayload": "{{ DEFAULT( message.data, NEWEMPTYOBJECT() ) }}",
+          "jsonSchema": "{\n\t\"$schema\": \"http://json-schema.org/draft-07/schema#\",\n\t\"title\": \"SRO Documento - Schema expandido (base: sheet '1 - Documento' + exemplo fornecido)\",\n\t\"type\": \"object\",\n\t\"additionalProperties\": false,\n\t\"properties\": {\n\t\t\"codigo_seguradora\": {\n\t\t\t\"type\": \"string\",\n\t\t\t\"maxLength\": 5\n\t\t},\n\t\t\"apolice_codigo\": {\n\t\t\t\"type\": \"string\",\n\t\t\t\"maxLength\": 60\n\t\t},\n\t\t\"certificado_codigo\": {\n\t\t\t\"type\": [\n\t\t\t\t\"string\",\n\t\t\t\t\"null\"\n\t\t\t],\n\t\t\t\"maxLength\": 60\n\t\t},\n\t\t\"numero_susep_apolice\": {\n\t\t\t\"type\": [\n\t\t\t\t\"string\",\n\t\t\t\t\"null\"\n\t\t\t],\n\t\t\t\"length\": 24,\n\t\t\t\"pattern\": \"^[0-9]{24}$\"\n\t\t},\n\t\t\"tipo_documento_emitido\": {\n\t\t\t\"type\": \"integer\",\n\t\t\t\"minimum\": 1,\n\t\t\t\"maximum\": 11\n\t\t},\n\t\t\"natureza_documento\": {\n\t\t\t\"type\": \"integer\",\n\t\t\t\"minimum\": 1,\n\t\t\t\"maximum\": 5\n\t\t},\n\t\t\"data_emissao\": {\n\t\t\t\"type\": \"string\",\n\t\t\t\"format\": \"date\",\n\t\t\t\"pattern\": \"^(19|20)\\\\d\\\\d-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$\"\n\t\t},\n\t\t\"data_inicio\": {\n\t\t\t\"type\": \"string\",\n\t\t\t\"format\": \"date\",\n\t\t\t\"pattern\": \"^(19|20)\\\\d\\\\d-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$\"\n\t\t},\n\t\t\"data_termino\": {\n\t\t\t\"type\": \"string\",\n\t\t\t\"format\": \"date\",\n\t\t\t\"pattern\": \"^(19|20)\\\\d\\\\d-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$\"\n\t\t},\n\t\t\"moeda_apolice\": {\n\t\t\t\"type\": \"string\",\n\t\t\t\"pattern\": \"^[A-Z]{3}$\"\n\t\t},\n\t\t\"limite_maximo_garantia_real\": {\n\t\t\t\"type\": \"number\",\n\t\t\t\"minimum\": 0\n\t\t},\n\t\t\"limite_maximo_garantia_moeda_original\": {\n\t\t\t\"type\": [\n\t\t\t\t\"number\",\n\t\t\t\t\"null\"\n\t\t\t],\n\t\t\t\"minimum\": 0\n\t\t},\n\t\t\"percentual_retido\": {\n\t\t\t\"type\": \"number\",\n\t\t\t\"minimum\": 0,\n\t\t\t\"maximum\": 100\n\t\t},\n\t\t\"possui_beneficiario\": {\n\t\t\t\"type\": \"boolean\"\n\t\t},\n\t\t\"possui_beneficiario_final\": {\n\t\t\t\"type\": \"boolean\"\n\t\t},\n\t\t\"possui_intermediario\": {\n\t\t\t\"type\": \"boolean\"\n\t\t},\n\t\t\"retificacao_registro\": {\n\t\t\t\"type\": \"boolean\"\n\t\t},\n\t\t\"segurado_participante\": {\n\t\t\t\"type\": [\n\t\t\t\t\"array\",\n\t\t\t\t\"null\"\n\t\t\t],\n\t\t\t\"minItems\": 0,\n\t\t\t\"items\": {\n\t\t\t\t\"type\": \"object\",\n\t\t\t\t\"additionalProperties\": false,\n\t\t\t\t\"properties\": {\n\t\t\t\t\t\"documento\": {\n\t\t\t\t\t\t\"type\": \"string\",\n\t\t\t\t\t\t\"maxLength\": 14,\n\t\t\t\t\t\t\"pattern\": \"^[0-9]{11,14}$\"\n\t\t\t\t\t},\n\t\t\t\t\t\"tipo_documento\": {\n\t\t\t\t\t\t\"type\": \"integer\",\n\t\t\t\t\t\t\"enum\": [1, 2, 3, 99]\n\t\t\t\t\t},\n\t\t\t\t\t\"nome\": {\n\t\t\t\t\t\t\"type\": \"string\",\n\t\t\t\t\t\t\"maxLength\": 144\n\t\t\t\t\t},\n\t\t\t\t\t\"nome_social\": {\n\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\"string\",\n\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t],\n\t\t\t\t\t\t\"maxLength\": 144\n\t\t\t\t\t},\n\t\t\t\t\t\"data_nascimento\": {\n\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\"string\",\n\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t],\n\t\t\t\t\t\t\"format\": \"date\",\n\t\t\t\t\t\t\"pattern\": \"^(19|20)\\\\d\\\\d-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$\"\n\t\t\t\t\t},\n\t\t\t\t\t\"sexo\": {\n\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\"integer\",\n\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t],\n\t\t\t\t\t\t\"enum\": [1, 2, 3, 99, null]\n\t\t\t\t\t},\n\t\t\t\t\t\"codigo_postal\": {\n\t\t\t\t\t\t\"type\": \"string\",\n\t\t\t\t\t\t\"pattern\": \"^[0-9]{8}$\"\n\t\t\t\t\t},\n\t\t\t\t\t\"uf\": {\n\t\t\t\t\t\t\"type\": \"string\",\n\t\t\t\t\t\t\"pattern\": \"^[A-Z]{2}$\",\n\t\t\t\t\t\t\"enum\": [\"NA\", \"AC\", \"AL\", \"AP\", \"AM\", \"BA\", \"CE\", \"DF\", \"ES\", \"GO\", \"MA\", \"MT\", \"MS\", \"MG\", \"PA\", \"PB\", \"PR\", \"PE\", \"PI\", \"RJ\", \"RN\", \"RS\", \"RO\", \"RR\", \"SC\", \"SP\", \"SE\", \"TO\"]\n\t\t\t\t\t},\n\t\t\t\t\t\"pais\": {\n\t\t\t\t\t\t\"type\": \"string\",\n\t\t\t\t\t\t\"pattern\": \"^[A-Z]{3}$\"\n\t\t\t\t\t}\n\t\t\t\t},\n\t\t\t\t\"required\": [\n\t\t\t\t\t\"documento\",\n\t\t\t\t\t\"tipo_documento\",\n\t\t\t\t\t\"nome\",\n\t\t\t\t\t\"codigo_postal\",\n\t\t\t\t\t\"uf\",\n\t\t\t\t\t\"pais\"\n\t\t\t\t]\n\t\t\t}\n\t\t},\n\t\t\"beneficiario\": {\n\t\t\t\"type\": [\n\t\t\t\t\"array\",\n\t\t\t\t\"null\"\n\t\t\t],\n\t\t\t\"minItems\": 0,\n\t\t\t\"items\": {\n\t\t\t\t\"type\": \"object\",\n\t\t\t\t\"additionalProperties\": false,\n\t\t\t\t\"properties\": {\n\t\t\t\t\t\"documento\": {\n\t\t\t\t\t\t\"type\": \"string\",\n\t\t\t\t\t\t\"maxLength\": 14,\n\t\t\t\t\t\t\"pattern\": \"^[0-9]{11,14}$\"\n\t\t\t\t\t},\n\t\t\t\t\t\"tipo_documento\": {\n\t\t\t\t\t\t\"type\": \"integer\",\n\t\t\t\t\t\t\"enum\": [1, 2, 3, 99]\n\t\t\t\t\t},\n\t\t\t\t\t\"nome\": {\n\t\t\t\t\t\t\"type\": \"string\",\n\t\t\t\t\t\t\"maxLength\": 144\n\t\t\t\t\t},\n\t\t\t\t\t\"nome_social\": {\n\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\"string\",\n\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t],\n\t\t\t\t\t\t\"maxLength\": 144\n\t\t\t\t\t},\n\t\t\t\t\t\"codigo_postal\": {\n\t\t\t\t\t\t\"type\": \"string\",\n\t\t\t\t\t\t\"pattern\": \"^[0-9]{8}$\"\n\t\t\t\t\t},\n\t\t\t\t\t\"uf\": {\n\t\t\t\t\t\t\"type\": \"string\",\n\t\t\t\t\t\t\"pattern\": \"^[A-Z]{2}$\",\n\t\t\t\t\t\t\"enum\": [\"NA\", \"AC\", \"AL\", \"AP\", \"AM\", \"BA\", \"CE\", \"DF\", \"ES\", \"GO\", \"MA\", \"MT\", \"MS\", \"MG\", \"PA\", \"PB\", \"PR\", \"PE\", \"PI\", \"RJ\", \"RN\", \"RS\", \"RO\", \"RR\", \"SC\", \"SP\", \"SE\", \"TO\"]\n\t\t\t\t\t},\n\t\t\t\t\t\"pais\": {\n\t\t\t\t\t\t\"type\": \"string\",\n\t\t\t\t\t\t\"pattern\": \"^[A-Z]{3}$\"\n\t\t\t\t\t}\n\t\t\t\t},\n\t\t\t\t\"required\": [\n\t\t\t\t\t\"documento\",\n\t\t\t\t\t\"tipo_documento\",\n\t\t\t\t\t\"nome\",\n\t\t\t\t\t\"codigo_postal\",\n\t\t\t\t\t\"uf\",\n\t\t\t\t\t\"pais\"\n\t\t\t\t]\n\t\t\t}\n\t\t},\n\t\t\"beneficiario_final\": {\n\t\t\t\"type\": [\n\t\t\t\t\"array\",\n\t\t\t\t\"null\"\n\t\t\t],\n\t\t\t\"minItems\": 0,\n\t\t\t\"items\": {\n\t\t\t\t\"type\": \"object\",\n\t\t\t\t\"additionalProperties\": false,\n\t\t\t\t\"properties\": {\n\t\t\t\t\t\"documento\": {\n\t\t\t\t\t\t\"type\": \"string\",\n\t\t\t\t\t\t\"maxLength\": 14,\n\t\t\t\t\t\t\"pattern\": \"^[0-9]{11,14}$\"\n\t\t\t\t\t},\n\t\t\t\t\t\"tipo_documento\": {\n\t\t\t\t\t\t\"type\": \"integer\",\n\t\t\t\t\t\t\"enum\": [1, 2, 3, 99]\n\t\t\t\t\t},\n\t\t\t\t\t\"nome\": {\n\t\t\t\t\t\t\"type\": \"string\",\n\t\t\t\t\t\t\"maxLength\": 144\n\t\t\t\t\t},\n\t\t\t\t\t\"nome_social\": {\n\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\"string\",\n\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t],\n\t\t\t\t\t\t\"maxLength\": 144\n\t\t\t\t\t},\n\t\t\t\t\t\"codigo_postal\": {\n\t\t\t\t\t\t\"type\": \"string\",\n\t\t\t\t\t\t\"pattern\": \"^[0-9]{8}$\"\n\t\t\t\t\t},\n\t\t\t\t\t\"uf\": {\n\t\t\t\t\t\t\"type\": \"string\",\n\t\t\t\t\t\t\"pattern\": \"^[A-Z]{2}$\",\n\t\t\t\t\t\t\"enum\": [\"NA\", \"AC\", \"AL\", \"AP\", \"AM\", \"BA\", \"CE\", \"DF\", \"ES\", \"GO\", \"MA\", \"MT\", \"MS\", \"MG\", \"PA\", \"PB\", \"PR\", \"PE\", \"PI\", \"RJ\", \"RN\", \"RS\", \"RO\", \"RR\", \"SC\", \"SP\", \"SE\", \"TO\"]\n\t\t\t\t\t},\n\t\t\t\t\t\"pais\": {\n\t\t\t\t\t\t\"type\": \"string\",\n\t\t\t\t\t\t\"pattern\": \"^[A-Z]{3}$\"\n\t\t\t\t\t}\n\t\t\t\t},\n\t\t\t\t\"required\": [\n\t\t\t\t\t\"documento\",\n\t\t\t\t\t\"tipo_documento\",\n\t\t\t\t\t\"nome\",\n\t\t\t\t\t\"codigo_postal\",\n\t\t\t\t\t\"uf\",\n\t\t\t\t\t\"pais\"\n\t\t\t\t]\n\t\t\t}\n\t\t},\n\t\t\"tomador_garantido\": {\n\t\t\t\"type\": [\n\t\t\t\t\"array\",\n\t\t\t\t\"null\"\n\t\t\t],\n\t\t\t\"minItems\": 0,\n\t\t\t\"items\": {\n\t\t\t\t\"type\": \"object\",\n\t\t\t\t\"additionalProperties\": false,\n\t\t\t\t\"properties\": {\n\t\t\t\t\t\"documento\": {\n\t\t\t\t\t\t\"type\": \"string\",\n\t\t\t\t\t\t\"maxLength\": 14,\n\t\t\t\t\t\t\"pattern\": \"^[0-9]{11,14}$\"\n\t\t\t\t\t},\n\t\t\t\t\t\"tipo_documento\": {\n\t\t\t\t\t\t\"type\": \"integer\",\n\t\t\t\t\t\t\"enum\": [1, 2, 3, 99]\n\t\t\t\t\t},\n\t\t\t\t\t\"nome\": {\n\t\t\t\t\t\t\"type\": \"string\",\n\t\t\t\t\t\t\"maxLength\": 144\n\t\t\t\t\t},\n\t\t\t\t\t\"codigo_postal\": {\n\t\t\t\t\t\t\"type\": \"string\",\n\t\t\t\t\t\t\"pattern\": \"^[0-9]{8}$\"\n\t\t\t\t\t},\n\t\t\t\t\t\"uf\": {\n\t\t\t\t\t\t\"type\": \"string\",\n\t\t\t\t\t\t\"pattern\": \"^[A-Z]{2}$\",\n\t\t\t\t\t\t\"enum\": [\"NA\", \"AC\", \"AL\", \"AP\", \"AM\", \"BA\", \"CE\", \"DF\", \"ES\", \"GO\", \"MA\", \"MT\", \"MS\", \"MG\", \"PA\", \"PB\", \"PR\", \"PE\", \"PI\", \"RJ\", \"RN\", \"RS\", \"RO\", \"RR\", \"SC\", \"SP\", \"SE\", \"TO\"]\n\t\t\t\t\t},\n\t\t\t\t\t\"pais\": {\n\t\t\t\t\t\t\"type\": \"string\",\n\t\t\t\t\t\t\"pattern\": \"^[A-Z]{3}$\"\n\t\t\t\t\t}\n\t\t\t\t},\n\t\t\t\t\"required\": [\n\t\t\t\t\t\"documento\",\n\t\t\t\t\t\"tipo_documento\",\n\t\t\t\t\t\"nome\",\n\t\t\t\t\t\"codigo_postal\",\n\t\t\t\t\t\"uf\",\n\t\t\t\t\t\"pais\"\n\t\t\t\t]\n\t\t\t}\n\t\t},\n\t\t\"intermediario\": {\n\t\t\t\"type\": [\n\t\t\t\t\"array\",\n\t\t\t\t\"null\"\n\t\t\t],\n\t\t\t\"minItems\": 0,\n\t\t\t\"items\": {\n\t\t\t\t\"type\": \"object\",\n\t\t\t\t\"additionalProperties\": false,\n\t\t\t\t\"properties\": {\n\t\t\t\t\t\"documento\": {\n\t\t\t\t\t\t\"type\": \"string\",\n\t\t\t\t\t\t\"maxLength\": 14,\n\t\t\t\t\t\t\"pattern\": \"^[0-9]{11,14}$\"\n\t\t\t\t\t},\n\t\t\t\t\t\"tipo_comissao\": {\n\t\t\t\t\t\t\"type\": \"integer\",\n\t\t\t\t\t\t\"enum\": [1, 2, 3]\n\t\t\t\t\t},\n\t\t\t\t\t\"tipo\": {\n\t\t\t\t\t\t\"type\": \"integer\",\n\t\t\t\t\t\t\"enum\": [1, 2, 3, 4, 5, 99]\n\t\t\t\t\t},\n\t\t\t\t\t\"descricao_intermediario\": {\n\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\"string\",\n\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t],\n\t\t\t\t\t\t\"maxLength\": 500\n\t\t\t\t\t},\n\t\t\t\t\t\"codigo\": {\n\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\"string\",\n\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t],\n\t\t\t\t\t\t\"maxLength\": 40\n\t\t\t\t\t},\n\t\t\t\t\t\"tipo_documento\": {\n\t\t\t\t\t\t\"type\": \"integer\",\n\t\t\t\t\t\t\"enum\": [1, 2, 3, 99]\n\t\t\t\t\t},\n\t\t\t\t\t\"nome\": {\n\t\t\t\t\t\t\"type\": \"string\",\n\t\t\t\t\t\t\"maxLength\": 144\n\t\t\t\t\t},\n\t\t\t\t\t\"codigo_postal\": {\n\t\t\t\t\t\t\"type\": \"string\",\n\t\t\t\t\t\t\"pattern\": \"^[0-9]{8}$\"\n\t\t\t\t\t},\n\t\t\t\t\t\"uf\": {\n\t\t\t\t\t\t\"type\": \"string\",\n\t\t\t\t\t\t\"pattern\": \"^[A-Z]{2}$\",\n\t\t\t\t\t\t\"enum\": [\"NA\", \"AC\", \"AL\", \"AP\", \"AM\", \"BA\", \"CE\", \"DF\", \"ES\", \"GO\", \"MA\", \"MT\", \"MS\", \"MG\", \"PA\", \"PB\", \"PR\", \"PE\", \"PI\", \"RJ\", \"RN\", \"RS\", \"RO\", \"RR\", \"SC\", \"SP\", \"SE\", \"TO\"]\n\t\t\t\t\t},\n\t\t\t\t\t\"pais\": {\n\t\t\t\t\t\t\"type\": \"string\",\n\t\t\t\t\t\t\"pattern\": \"^[A-Z]{3}$\"\n\t\t\t\t\t},\n\t\t\t\t\t\"valor_comissao_real\": {\n\t\t\t\t\t\t\"type\": \"number\",\n\t\t\t\t\t\t\"minimum\": 0,\n\t\t\t\t\t\t\"maximum\": 100000000000000.0\n\t\t\t\t\t},\n\t\t\t\t\t\"valor_comissao_moeda_original\": {\n\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\"number\",\n\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t],\n\t\t\t\t\t\t\"minimum\": 0,\n\t\t\t\t\t\t\"maximum\": 100000000000000.0\n\t\t\t\t\t}\n\t\t\t\t},\n\t\t\t\t\"required\": [\n\t\t\t\t\t\"documento\",\n\t\t\t\t\t\"tipo_documento\",\n\t\t\t\t\t\"tipo_comissao\",\n\t\t\t\t\t\"tipo\",\n\t\t\t\t\t\"nome\",\n\t\t\t\t\t\"codigo_postal\",\n\t\t\t\t\t\"uf\",\n\t\t\t\t\t\"pais\",\n\t\t\t\t\t\"valor_comissao_real\"\n\t\t\t\t]\n\t\t\t}\n\t\t},\n\t\t\"cobertura_risco_seguro\": {\n\t\t\t\"type\": [\n\t\t\t\t\"array\",\n\t\t\t\t\"null\"\n\t\t\t],\n\t\t\t\"minItems\": 0,\n\t\t\t\"items\": {\n\t\t\t\t\"type\": \"object\",\n\t\t\t\t\"additionalProperties\": false,\n\t\t\t\t\"properties\": {\n\t\t\t\t\t\"cobertura_interna_seguradora\": {\n\t\t\t\t\t\t\"type\": \"string\",\n\t\t\t\t\t\t\"maxLength\": 50\n\t\t\t\t\t},\n\t\t\t\t\t\"grupo_ramo\": {\n\t\t\t\t\t\t\"type\": \"string\",\n\t\t\t\t\t\t\"maxLength\": 4\n\t\t\t\t\t},\n\t\t\t\t\t\"cod_cobertura_risco\": {\n\t\t\t\t\t\t\"type\": \"string\",\n\t\t\t\t\t\t\"maxLength\": 5\n\t\t\t\t\t},\n\t\t\t\t\t\"outras_descricao\": {\n\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\"string\",\n\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t],\n\t\t\t\t\t\t\"maxLength\": 500\n\t\t\t\t\t},\n\t\t\t\t\t\"numero_processo\": {\n\t\t\t\t\t\t\"type\": \"string\",\n\t\t\t\t\t\t\"pattern\": \"^([0-9]{2}\\\\.[0-9]{6}/[0-9]{2}-[0-9]{2}|[0-9]{3}-[0-9]{5}/[0-9]{2}|[0-9]{5}\\\\.[0-9]{6}/[0-9]{2}-[0-9]{2}|[0-9]{5}\\\\.[0-9]{6}/[0-9]{4}-[0-9]{2})$\"\n\t\t\t\t\t},\n\t\t\t\t\t\"limite_maximo_indenizacao_real\": {\n\t\t\t\t\t\t\"type\": \"number\",\n\t\t\t\t\t\t\"minimum\": 0,\n\t\t\t\t\t\t\"maximum\": 1e+16\n\t\t\t\t\t},\n\t\t\t\t\t\"limite_maximo_indenizacao_moeda_original\": {\n\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\"number\",\n\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t],\n\t\t\t\t\t\t\"minimum\": 0,\n\t\t\t\t\t\t\"maximum\": 1e+16\n\t\t\t\t\t},\n\t\t\t\t\t\"data_inicio_cobertura\": {\n\t\t\t\t\t\t\"type\": \"string\",\n\t\t\t\t\t\t\"format\": \"date\",\n\t\t\t\t\t\t\"pattern\": \"^(19|20)\\\\d\\\\d-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$\"\n\t\t\t\t\t},\n\t\t\t\t\t\"data_termino_cobertura\": {\n\t\t\t\t\t\t\"type\": \"string\",\n\t\t\t\t\t\t\"format\": \"date\",\n\t\t\t\t\t\t\"pattern\": \"^(19|20)\\\\d\\\\d-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$\"\n\t\t\t\t\t},\n\t\t\t\t\t\"indice_atualizacao\": {\n\t\t\t\t\t\t\"type\": \"integer\",\n\t\t\t\t\t\t\"enum\": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 98, 99]\n\t\t\t\t\t},\n\t\t\t\t\t\"descricao_indice_atualizacao\": {\n\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\"string\",\n\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t],\n\t\t\t\t\t\t\"maxLength\": 500\n\t\t\t\t\t},\n\t\t\t\t\t\"cobertura_caracteristica\": {\n\t\t\t\t\t\t\"type\": \"integer\",\n\t\t\t\t\t\t\"enum\": [1, 2, 3]\n\t\t\t\t\t},\n\t\t\t\t\t\"tipo_risco\": {\n\t\t\t\t\t\t\"type\": \"integer\",\n\t\t\t\t\t\t\"enum\": [1, 2]\n\t\t\t\t\t},\n\t\t\t\t\t\"cobertura_tipo\": {\n\t\t\t\t\t\t\"type\": \"integer\",\n\t\t\t\t\t\t\"enum\": [1, 2, 3, 4, 5]\n\t\t\t\t\t},\n\t\t\t\t\t\"periodicidade_premio\": {\n\t\t\t\t\t\t\"type\": \"integer\",\n\t\t\t\t\t\t\"enum\": [1, 2, 3, 4, 5, 6, 7, 8, 99]\n\t\t\t\t\t},\n\t\t\t\t\t\"descricao_periodicidade\": {\n\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\"string\",\n\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t],\n\t\t\t\t\t\t\"maxLength\": 500\n\t\t\t\t\t},\n\t\t\t\t\t\"valor_premio_real\": {\n\t\t\t\t\t\t\"type\": \"number\",\n\t\t\t\t\t\t\"minimum\": 0,\n\t\t\t\t\t\t\"maximum\": 1e+16\n\t\t\t\t\t},\n\t\t\t\t\t\"valor_premio_moeda_original\": {\n\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\"number\",\n\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t],\n\t\t\t\t\t\t\"minimum\": 0,\n\t\t\t\t\t\t\"maximum\": 1e+16\n\t\t\t\t\t},\n\t\t\t\t\t\"iof\": {\n\t\t\t\t\t\t\"type\": \"number\",\n\t\t\t\t\t\t\"minimum\": 0,\n\t\t\t\t\t\t\"maximum\": 1e+16\n\t\t\t\t\t},\n\t\t\t\t\t\"base_indenizacao\": {\n\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\"integer\",\n\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t],\n\t\t\t\t\t\t\"enum\": [1, 2, 99, null]\n\t\t\t\t\t},\n\t\t\t\t\t\"possui_carencia\": {\n\t\t\t\t\t\t\"type\": \"boolean\"\n\t\t\t\t\t},\n\t\t\t\t\t\"possui_franquia\": {\n\t\t\t\t\t\t\"type\": \"boolean\"\n\t\t\t\t\t},\n\t\t\t\t\t\"possui_pos\": {\n\t\t\t\t\t\t\"type\": \"boolean\"\n\t\t\t\t\t},\n\t\t\t\t\t\"carencia\": {\n\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\"array\",\n\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t],\n\t\t\t\t\t\t\"minItems\": 0,\n\t\t\t\t\t\t\"items\": {\n\t\t\t\t\t\t\t\"type\": \"object\",\n\t\t\t\t\t\t\t\"additionalProperties\": false,\n\t\t\t\t\t\t\t\"properties\": {\n\t\t\t\t\t\t\t\t\"identificador_carencia\": {\n\t\t\t\t\t\t\t\t\t\"type\": \"string\",\n\t\t\t\t\t\t\t\t\t\"maxLength\": 50\n\t\t\t\t\t\t\t\t},\n\t\t\t\t\t\t\t\t\"carencia_periodo\": {\n\t\t\t\t\t\t\t\t\t\"type\": \"integer\",\n\t\t\t\t\t\t\t\t\t\"minimum\": 0,\n\t\t\t\t\t\t\t\t\t\"maximum\": 99999\n\t\t\t\t\t\t\t\t},\n\t\t\t\t\t\t\t\t\"carencia_periodicidade\": {\n\t\t\t\t\t\t\t\t\t\"type\": \"integer\",\n\t\t\t\t\t\t\t\t\t\"enum\": [1, 2, 3]\n\t\t\t\t\t\t\t\t},\n\t\t\t\t\t\t\t\t\"carencia_periodicidade_dias\": {\n\t\t\t\t\t\t\t\t\t\"type\": \"integer\",\n\t\t\t\t\t\t\t\t\t\"enum\": [1, 2]\n\t\t\t\t\t\t\t\t},\n\t\t\t\t\t\t\t\t\"carencia_descricao\": {\n\t\t\t\t\t\t\t\t\t\"type\": \"string\",\n\t\t\t\t\t\t\t\t\t\"maxLength\": 50\n\t\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\t},\n\t\t\t\t\t\t\t\"required\": [\n\t\t\t\t\t\t\t\t\"identificador_carencia\",\n\t\t\t\t\t\t\t\t\"carencia_periodo\",\n\t\t\t\t\t\t\t\t\"carencia_periodicidade\",\n\t\t\t\t\t\t\t\t\"carencia_periodicidade_dias\",\n\t\t\t\t\t\t\t\t\"carencia_descricao\"\n\t\t\t\t\t\t\t]\n\t\t\t\t\t\t}\n\t\t\t\t\t},\n\t\t\t\t\t\"franquia\": {\n\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\"array\",\n\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t],\n\t\t\t\t\t\t\"items\": {\n\t\t\t\t\t\t\t\"type\": \"object\",\n\t\t\t\t\t\t\t\"properties\": {\n\t\t\t\t\t\t\t\t\"identificador_franquia\": {\n\t\t\t\t\t\t\t\t\t\"type\": \"string\",\n\t\t\t\t\t\t\t\t\t\"maxLength\": 50\n\t\t\t\t\t\t\t\t},\n\t\t\t\t\t\t\t\t\"franquia_tipo\": {\n\t\t\t\t\t\t\t\t\t\"type\": \"integer\",\n\t\t\t\t\t\t\t\t\t\"enum\": [1, 2, 3, 4, 99]\n\t\t\t\t\t\t\t\t},\n\t\t\t\t\t\t\t\t\"tipo_descricao\": {\n\t\t\t\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\t\t\t\"string\",\n\t\t\t\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t\t\t\t],\n\t\t\t\t\t\t\t\t\t\"maxLength\": 500\n\t\t\t\t\t\t\t\t},\n\t\t\t\t\t\t\t\t\"franquia_aplicacao\": {\n\t\t\t\t\t\t\t\t\t\"type\": \"integer\",\n\t\t\t\t\t\t\t\t\t\"enum\": [1, 2, 3]\n\t\t\t\t\t\t\t\t},\n\t\t\t\t\t\t\t\t\"franquia_valor\": {\n\t\t\t\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\t\t\t\"number\",\n\t\t\t\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t\t\t\t],\n\t\t\t\t\t\t\t\t\t\"minimum\": 0,\n\t\t\t\t\t\t\t\t\t\"maximum\": 1e+16\n\t\t\t\t\t\t\t\t},\n\t\t\t\t\t\t\t\t\"franquia_prazo\": {\n\t\t\t\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\t\t\t\"integer\",\n\t\t\t\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t\t\t\t],\n\t\t\t\t\t\t\t\t\t\"minimum\": 0,\n\t\t\t\t\t\t\t\t\t\"maxLength\": 5,\n\t\t\t\t\t\t\t\t\t\"maximum\": 99999\n\t\t\t\t\t\t\t\t},\n\t\t\t\t\t\t\t\t\"franquia_periodicidade\": {\n\t\t\t\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\t\t\t\"integer\",\n\t\t\t\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t\t\t\t],\n\t\t\t\t\t\t\t\t\t\"enum\": [1, 2, 3, 4, null]\n\t\t\t\t\t\t\t\t},\n\t\t\t\t\t\t\t\t\"franquia_periodicidade_dias\": {\n\t\t\t\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\t\t\t\"integer\",\n\t\t\t\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t\t\t\t],\n\t\t\t\t\t\t\t\t\t\"enum\": [1, 2, null]\n\t\t\t\t\t\t\t\t},\n\t\t\t\t\t\t\t\t\"franquia_percentual\": {\n\t\t\t\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\t\t\t\"number\",\n\t\t\t\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t\t\t\t],\n\t\t\t\t\t\t\t\t\t\"minimum\": 0,\n\t\t\t\t\t\t\t\t\t\"maximum\": 99999.99\n\t\t\t\t\t\t\t\t},\n\t\t\t\t\t\t\t\t\"possui_franquia_ind_integr\": {\n\t\t\t\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\t\t\t\"boolean\",\n\t\t\t\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t\t\t\t]\n\t\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\t},\n\t\t\t\t\t\t\t\"required\": [\n\t\t\t\t\t\t\t\t\"identificador_franquia\",\n\t\t\t\t\t\t\t\t\"franquia_tipo\",\n\t\t\t\t\t\t\t\t\"franquia_aplicacao\"\n\t\t\t\t\t\t\t],\n\t\t\t\t\t\t\t\"additionalProperties\": false\n\t\t\t\t\t\t}\n\t\t\t\t\t},\n\t\t\t\t\t\"pos\": {\n\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\"object\",\n\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t],\n\t\t\t\t\t\t\"additionalProperties\": false,\n\t\t\t\t\t\t\"properties\": {\n\t\t\t\t\t\t\t\"pos_aplicacao\": {\n\t\t\t\t\t\t\t\t\"type\": \"integer\",\n\t\t\t\t\t\t\t\t\"enum\": [1, 2, 99]\n\t\t\t\t\t\t\t},\n\t\t\t\t\t\t\t\"pos_descricao\": {\n\t\t\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\t\t\"string\",\n\t\t\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t\t\t],\n\t\t\t\t\t\t\t\t\"maxLength\": 500\n\t\t\t\t\t\t\t},\n\t\t\t\t\t\t\t\"pos_valor_minimo\": {\n\t\t\t\t\t\t\t\t\"type\": \"number\",\n\t\t\t\t\t\t\t\t\"minimum\": 0,\n\t\t\t\t\t\t\t\t\"maximum\": 1e+16\n\t\t\t\t\t\t\t},\n\t\t\t\t\t\t\t\"pos_valor_maximo\": {\n\t\t\t\t\t\t\t\t\"type\": \"number\",\n\t\t\t\t\t\t\t\t\"minimum\": 0,\n\t\t\t\t\t\t\t\t\"maximum\": 1e+16\n\t\t\t\t\t\t\t},\n\t\t\t\t\t\t\t\"percentual_pos\": {\n\t\t\t\t\t\t\t\t\"type\": \"number\",\n\t\t\t\t\t\t\t\t\"minimum\": 0,\n\t\t\t\t\t\t\t\t\"maximum\": 99999.99\n\t\t\t\t\t\t\t}\n\t\t\t\t\t\t},\n\t\t\t\t\t\t\"required\": [\n\t\t\t\t\t\t\t\"pos_aplicacao\",\n\t\t\t\t\t\t\t\"pos_valor_minimo\",\n\t\t\t\t\t\t\t\"pos_valor_maximo\",\n\t\t\t\t\t\t\t\"percentual_pos\"\n\t\t\t\t\t\t]\n\t\t\t\t\t},\n\t\t\t\t\t\"prestamista\": {\n\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\"object\",\n\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t],\n\t\t\t\t\t\t\"additionalProperties\": false,\n\t\t\t\t\t\t\"properties\": {\n\t\t\t\t\t\t\t\"modalidade_capital\": {\n\t\t\t\t\t\t\t\t\"type\": \"integer\",\n\t\t\t\t\t\t\t\t\"enum\": [1, 2, 3]\n\t\t\t\t\t\t\t},\n\t\t\t\t\t\t\t\"prestamista_tipo\": {\n\t\t\t\t\t\t\t\t\"type\": \"integer\",\n\t\t\t\t\t\t\t\t\"enum\": [1, 2, 3]\n\t\t\t\t\t\t\t},\n\t\t\t\t\t\t\t\"tipo_obrigacao\": {\n\t\t\t\t\t\t\t\t\"type\": \"integer\",\n\t\t\t\t\t\t\t\t\"enum\": [1, 2, 3, 99]\n\t\t\t\t\t\t\t},\n\t\t\t\t\t\t\t\"descricao_obrigacao\": {\n\t\t\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\t\t\"string\",\n\t\t\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t\t\t],\n\t\t\t\t\t\t\t\t\"maxLength\": 500\n\t\t\t\t\t\t\t}\n\t\t\t\t\t\t},\n\t\t\t\t\t\t\"required\": [\n\t\t\t\t\t\t\t\"modalidade_capital\",\n\t\t\t\t\t\t\t\"prestamista_tipo\",\n\t\t\t\t\t\t\t\"tipo_obrigacao\"\n\t\t\t\t\t\t]\n\t\t\t\t\t},\n\t\t\t\t\t\"pessoas\": {\n\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\"array\",\n\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t],\n\t\t\t\t\t\t\"minItems\": 0,\n\t\t\t\t\t\t\"items\": {\n\t\t\t\t\t\t\t\"type\": \"object\",\n\t\t\t\t\t\t\t\"additionalProperties\": false,\n\t\t\t\t\t\t\t\"properties\": {\n\t\t\t\t\t\t\t\t\"inclusao_dependentes\": {\n\t\t\t\t\t\t\t\t\t\"type\": \"integer\",\n\t\t\t\t\t\t\t\t\t\"enum\": [1, 2, 3]\n\t\t\t\t\t\t\t\t},\n\t\t\t\t\t\t\t\t\"abrangencia_viagem\": {\n\t\t\t\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\t\t\t\"integer\",\n\t\t\t\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t\t\t\t],\n\t\t\t\t\t\t\t\t\t\"enum\": [1, 2, 3, null]\n\t\t\t\t\t\t\t\t},\n\t\t\t\t\t\t\t\t\"regime_financeiro\": {\n\t\t\t\t\t\t\t\t\t\"type\": \"integer\",\n\t\t\t\t\t\t\t\t\t\"enum\": [1, 2, 3]\n\t\t\t\t\t\t\t\t},\n\t\t\t\t\t\t\t\t\"forma_tarifacao\": {\n\t\t\t\t\t\t\t\t\t\"type\": \"integer\",\n\t\t\t\t\t\t\t\t\t\"enum\": [1, 2, 3, 99]\n\t\t\t\t\t\t\t\t},\n\t\t\t\t\t\t\t\t\"forma_tarifacao_descricao\": {\n\t\t\t\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\t\t\t\"string\",\n\t\t\t\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t\t\t\t],\n\t\t\t\t\t\t\t\t\t\"maxLength\": 500\n\t\t\t\t\t\t\t\t},\n\t\t\t\t\t\t\t\t\"dependente\": {\n\t\t\t\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\t\t\t\"array\",\n\t\t\t\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t\t\t\t],\n\t\t\t\t\t\t\t\t\t\"items\": {\n\t\t\t\t\t\t\t\t\t\t\"type\": \"object\",\n\t\t\t\t\t\t\t\t\t\t\"additionalProperties\": false,\n\t\t\t\t\t\t\t\t\t\t\"properties\": {\n\t\t\t\t\t\t\t\t\t\t\t\"identificador_segurado_dependente\": {\n\t\t\t\t\t\t\t\t\t\t\t\t\"type\": \"string\",\n\t\t\t\t\t\t\t\t\t\t\t\t\"maxLength\": 40\n\t\t\t\t\t\t\t\t\t\t\t},\n\t\t\t\t\t\t\t\t\t\t\t\"documento\": {\n\t\t\t\t\t\t\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\t\t\t\t\t\t\"string\",\n\t\t\t\t\t\t\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t\t\t\t\t\t\t],\n\t\t\t\t\t\t\t\t\t\t\t\t\"maxLength\": 40\n\t\t\t\t\t\t\t\t\t\t\t},\n\t\t\t\t\t\t\t\t\t\t\t\"tipo_documento\": {\n\t\t\t\t\t\t\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\t\t\t\t\t\t\"integer\",\n\t\t\t\t\t\t\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t\t\t\t\t\t\t],\n\t\t\t\t\t\t\t\t\t\t\t\t\"enum\": [1, 2, 3, 99, null]\n\t\t\t\t\t\t\t\t\t\t\t},\n\t\t\t\t\t\t\t\t\t\t\t\"parentesco\": {\n\t\t\t\t\t\t\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\t\t\t\t\t\t\"integer\",\n\t\t\t\t\t\t\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t\t\t\t\t\t\t],\n\t\t\t\t\t\t\t\t\t\t\t\t\"enum\": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 99, null]\n\t\t\t\t\t\t\t\t\t\t\t},\n\t\t\t\t\t\t\t\t\t\t\t\"descricao_grau_parentesco\": {\n\t\t\t\t\t\t\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\t\t\t\t\t\t\"string\",\n\t\t\t\t\t\t\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t\t\t\t\t\t\t],\n\t\t\t\t\t\t\t\t\t\t\t\t\"maxLength\": 144\n\t\t\t\t\t\t\t\t\t\t\t},\n\t\t\t\t\t\t\t\t\t\t\t\"nome\": {\n\t\t\t\t\t\t\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\t\t\t\t\t\t\"string\",\n\t\t\t\t\t\t\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t\t\t\t\t\t\t],\n\t\t\t\t\t\t\t\t\t\t\t\t\"maxLength\": 144\n\t\t\t\t\t\t\t\t\t\t\t},\n\t\t\t\t\t\t\t\t\t\t\t\"nome_social\": {\n\t\t\t\t\t\t\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\t\t\t\t\t\t\"string\",\n\t\t\t\t\t\t\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t\t\t\t\t\t\t],\n\t\t\t\t\t\t\t\t\t\t\t\t\"maxLength\": 144\n\t\t\t\t\t\t\t\t\t\t\t},\n\t\t\t\t\t\t\t\t\t\t\t\"codigo_postal\": {\n\t\t\t\t\t\t\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\t\t\t\t\t\t\"string\",\n\t\t\t\t\t\t\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t\t\t\t\t\t\t],\n\t\t\t\t\t\t\t\t\t\t\t\t\"maxLength\": 30\n\t\t\t\t\t\t\t\t\t\t\t},\n\t\t\t\t\t\t\t\t\t\t\t\"uf\": {\n\t\t\t\t\t\t\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\t\t\t\t\t\t\"string\",\n\t\t\t\t\t\t\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t\t\t\t\t\t\t],\n\t\t\t\t\t\t\t\t\t\t\t\t\"maxLength\": 2,\n\t\t\t\t\t\t\t\t\t\t\t\t\"enum\": [\"NA\", \"AC\", \"AL\", \"AP\", \"AM\", \"BA\", \"CE\", \"DF\", \"ES\", \"GO\", \"MA\", \"MT\", \"MS\", \"MG\", \"PA\", \"PB\", \"PR\", \"PE\", \"PI\", \"RJ\", \"RN\", \"RS\", \"RO\", \"RR\", \"SC\", \"SP\", \"SE\", \"TO\", null]\n\t\t\t\t\t\t\t\t\t\t\t},\n\t\t\t\t\t\t\t\t\t\t\t\"pais\": {\n\t\t\t\t\t\t\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\t\t\t\t\t\t\"string\",\n\t\t\t\t\t\t\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t\t\t\t\t\t\t],\n\t\t\t\t\t\t\t\t\t\t\t\t\"pattern\": \"^[A-Z]{3}$\"\n\t\t\t\t\t\t\t\t\t\t\t},\n\t\t\t\t\t\t\t\t\t\t\t\"data_nascimento\": {\n\t\t\t\t\t\t\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\t\t\t\t\t\t\"string\",\n\t\t\t\t\t\t\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t\t\t\t\t\t\t],\n\t\t\t\t\t\t\t\t\t\t\t\t\"pattern\": \"^(19|20)\\\\d\\\\d-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$\"\n\t\t\t\t\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\t\t\t\t},\n\t\t\t\t\t\t\t\t\t\t\"required\": [\n\t\t\t\t\t\t\t\t\t\t\t\"identificador_segurado_dependente\"\n\t\t\t\t\t\t\t\t\t\t]\n\t\t\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\t},\n\t\t\t\t\t\t\t\"required\": [\n\t\t\t\t\t\t\t\t\"inclusao_dependentes\",\n\t\t\t\t\t\t\t\t\"regime_financeiro\",\n\t\t\t\t\t\t\t\t\"forma_tarifacao\"\n\t\t\t\t\t\t\t]\n\t\t\t\t\t\t}\n\t\t\t\t\t}\n\t\t\t\t},\n\t\t\t\t\"required\": [\n\t\t\t\t\t\"cobertura_interna_seguradora\",\n\t\t\t\t\t\"grupo_ramo\",\n\t\t\t\t\t\"cod_cobertura_risco\",\n\t\t\t\t\t\"numero_processo\",\n\t\t\t\t\t\"limite_maximo_indenizacao_real\",\n\t\t\t\t\t\"data_inicio_cobertura\",\n\t\t\t\t\t\"data_termino_cobertura\",\n\t\t\t\t\t\"indice_atualizacao\",\n\t\t\t\t\t\"cobertura_caracteristica\",\n\t\t\t\t\t\"tipo_risco\",\n\t\t\t\t\t\"cobertura_tipo\",\n\t\t\t\t\t\"periodicidade_premio\",\n\t\t\t\t\t\"valor_premio_real\",\n\t\t\t\t\t\"iof\",\n\t\t\t\t\t\"possui_carencia\",\n\t\t\t\t\t\"possui_franquia\",\n\t\t\t\t\t\"possui_pos\"\n\t\t\t\t]\n\t\t\t}\n\t\t},\n\t\t\"premio_contribuicao\": {\n\t\t\t\"type\": \"object\",\n\t\t\t\"additionalProperties\": false,\n\t\t\t\"properties\": {\n\t\t\t\t\"valor_total_real\": {\n\t\t\t\t\t\"type\": \"number\",\n\t\t\t\t\t\"minimum\": 0,\n\t\t\t\t\t\"maximum\": 1e+16\n\t\t\t\t},\n\t\t\t\t\"valor_total_moeda_original\": {\n\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\"number\",\n\t\t\t\t\t\t\"null\"\n\t\t\t\t\t],\n\t\t\t\t\t\"minimum\": 0,\n\t\t\t\t\t\"maximum\": 1e+16\n\t\t\t\t},\n\t\t\t\t\"adicional_fracionamento\": {\n\t\t\t\t\t\"type\": \"number\",\n\t\t\t\t\t\"minimum\": 0,\n\t\t\t\t\t\"maximum\": 1e+16\n\t\t\t\t},\n\t\t\t\t\"valor_carregamento_total\": {\n\t\t\t\t\t\"type\": \"number\",\n\t\t\t\t\t\"minimum\": 0,\n\t\t\t\t\t\"maximum\": 1e+16\n\t\t\t\t},\n\t\t\t\t\"iof\": {\n\t\t\t\t\t\"type\": \"number\",\n\t\t\t\t\t\"minimum\": 0,\n\t\t\t\t\t\"maximum\": 1e+16\n\t\t\t\t},\n\t\t\t\t\"numero_parcelas\": {\n\t\t\t\t\t\"type\": \"integer\",\n\t\t\t\t\t\"minimum\": 1,\n\t\t\t\t\t\"maximum\": 999\n\t\t\t\t},\n\t\t\t\t\"dados_contrato_coletivo\": {\n\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\"object\",\n\t\t\t\t\t\t\"null\"\n\t\t\t\t\t],\n\t\t\t\t\t\"additionalProperties\": false,\n\t\t\t\t\t\"properties\": {\n\t\t\t\t\t\t\"tipo_plano\": {\n\t\t\t\t\t\t\t\"type\": \"integer\",\n\t\t\t\t\t\t\t\"enum\": [1, 2, 3]\n\t\t\t\t\t\t},\n\t\t\t\t\t\t\"valor_segurado\": {\n\t\t\t\t\t\t\t\"type\": \"number\",\n\t\t\t\t\t\t\t\"minimum\": 0,\n\t\t\t\t\t\t\t\"maximum\": 1e+16\n\t\t\t\t\t\t},\n\t\t\t\t\t\t\"valor_estipulante\": {\n\t\t\t\t\t\t\t\"type\": \"number\",\n\t\t\t\t\t\t\t\"minimum\": 0,\n\t\t\t\t\t\t\t\"maximum\": 1e+16\n\t\t\t\t\t\t}\n\t\t\t\t\t},\n\t\t\t\t\t\"required\": [\n\t\t\t\t\t\t\"tipo_plano\",\n\t\t\t\t\t\t\"valor_segurado\",\n\t\t\t\t\t\t\"valor_estipulante\"\n\t\t\t\t\t]\n\t\t\t\t},\n\t\t\t\t\"cessionarias_cosseguro\": {\n\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\"array\",\n\t\t\t\t\t\t\"null\"\n\t\t\t\t\t],\n\t\t\t\t\t\"minItems\": 0,\n\t\t\t\t\t\"items\": {\n\t\t\t\t\t\t\"type\": \"object\",\n\t\t\t\t\t\t\"additionalProperties\": false,\n\t\t\t\t\t\t\"properties\": {\n\t\t\t\t\t\t\t\"codigo_cosseguradora\": {\n\t\t\t\t\t\t\t\t\"type\": \"string\",\n\t\t\t\t\t\t\t\t\"maxLength\": 5\n\t\t\t\t\t\t\t},\n\t\t\t\t\t\t\t\"percentual_cedido\": {\n\t\t\t\t\t\t\t\t\"type\": \"number\",\n\t\t\t\t\t\t\t\t\"minimum\": 0,\n\t\t\t\t\t\t\t\t\"maximum\": 99999.99\n\t\t\t\t\t\t\t},\n\t\t\t\t\t\t\t\"valor_cedido\": {\n\t\t\t\t\t\t\t\t\"type\": \"number\",\n\t\t\t\t\t\t\t\t\"minimum\": 0,\n\t\t\t\t\t\t\t\t\"maximum\": 1e+16\n\t\t\t\t\t\t\t},\n\t\t\t\t\t\t\t\"valor_cedido_moeda_original\": {\n\t\t\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\t\t\"number\",\n\t\t\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t\t\t],\n\t\t\t\t\t\t\t\t\"minimum\": 0,\n\t\t\t\t\t\t\t\t\"maximum\": 1e+16\n\t\t\t\t\t\t\t}\n\t\t\t\t\t\t},\n\t\t\t\t\t\t\"required\": [\n\t\t\t\t\t\t\t\"codigo_cosseguradora\",\n\t\t\t\t\t\t\t\"percentual_cedido\",\n\t\t\t\t\t\t\t\"valor_cedido\"\n\t\t\t\t\t\t]\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t},\n\t\t\t\"required\": [\n\t\t\t\t\"valor_total_real\",\n\t\t\t\t\"adicional_fracionamento\",\n\t\t\t\t\"valor_carregamento_total\",\n\t\t\t\t\"iof\",\n\t\t\t\t\"numero_parcelas\"\n\t\t\t]\n\t\t},\n\t\t\"objeto_garantia_fianca\": {\n\t\t\t\"type\": [\n\t\t\t\t\"array\",\n\t\t\t\t\"null\"\n\t\t\t],\n\t\t\t\"minItems\": 0,\n\t\t\t\"items\": {\n\t\t\t\t\"type\": \"object\",\n\t\t\t\t\"additionalProperties\": false,\n\t\t\t\t\"properties\": {\n\t\t\t\t\t\"id_objeto_garantia_fianca\": {\n\t\t\t\t\t\t\"type\": \"string\",\n\t\t\t\t\t\t\"maxLength\": 50\n\t\t\t\t\t},\n\t\t\t\t\t\"tipo_cobertura\": {\n\t\t\t\t\t\t\"type\": \"integer\",\n\t\t\t\t\t\t\"enum\": [1, 2]\n\t\t\t\t\t},\n\t\t\t\t\t\"tipo_garantia\": {\n\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\"integer\",\n\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t],\n\t\t\t\t\t\t\"enum\": [1, 2, 3, 99, null]\n\t\t\t\t\t},\n\t\t\t\t\t\"descricao_tipo_garantia\": {\n\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\"string\",\n\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t],\n\t\t\t\t\t\t\"maxLength\": 1024\n\t\t\t\t\t},\n\t\t\t\t\t\"tipo_fianca\": {\n\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\"integer\",\n\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t],\n\t\t\t\t\t\t\"enum\": [1, 2, 99, null]\n\t\t\t\t\t},\n\t\t\t\t\t\"descricao_tipo_fianca\": {\n\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\"string\",\n\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t],\n\t\t\t\t\t\t\"maxLength\": 500\n\t\t\t\t\t},\n\t\t\t\t\t\"descricao_objeto\": {\n\t\t\t\t\t\t\"type\": \"string\",\n\t\t\t\t\t\t\"maxLength\": 1024\n\t\t\t\t\t},\n\t\t\t\t\t\"valor_real\": {\n\t\t\t\t\t\t\"type\": \"number\",\n\t\t\t\t\t\t\"minimum\": 0,\n\t\t\t\t\t\t\"maximum\": 99999999999999.98\n\t\t\t\t\t},\n\t\t\t\t\t\"valor_moeda_original\": {\n\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\"number\",\n\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t],\n\t\t\t\t\t\t\"minimum\": 0,\n\t\t\t\t\t\t\"maximum\": 99999999999999.98\n\t\t\t\t\t},\n\t\t\t\t\t\"data_inicio\": {\n\t\t\t\t\t\t\"type\": \"string\",\n\t\t\t\t\t\t\"format\": \"date\",\n\t\t\t\t\t\t\"pattern\": \"^(19|20)\\\\d\\\\d-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$\"\n\t\t\t\t\t},\n\t\t\t\t\t\"data_termino\": {\n\t\t\t\t\t\t\"type\": \"string\",\n\t\t\t\t\t\t\"format\": \"date\",\n\t\t\t\t\t\t\"pattern\": \"^(19|20)\\\\d\\\\d-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$\"\n\t\t\t\t\t},\n\t\t\t\t\t\"possui_ccg\": {\n\t\t\t\t\t\t\"type\": \"boolean\"\n\t\t\t\t\t}\n\t\t\t\t},\n\t\t\t\t\"required\": [\n\t\t\t\t\t\"id_objeto_garantia_fianca\",\n\t\t\t\t\t\"tipo_cobertura\",\n\t\t\t\t\t\"descricao_objeto\",\n\t\t\t\t\t\"valor_real\",\n\t\t\t\t\t\"data_inicio\",\n\t\t\t\t\t\"data_termino\",\n\t\t\t\t\t\"possui_ccg\"\n\t\t\t\t]\n\t\t\t}\n\t\t},\n\t\t\"objeto_maritimo\": {\n\t\t\t\"type\": [\n\t\t\t\t\"array\",\n\t\t\t\t\"null\"\n\t\t\t],\n\t\t\t\"minItems\": 0,\n\t\t\t\"items\": {\n\t\t\t\t\"type\": \"object\",\n\t\t\t\t\"additionalProperties\": false,\n\t\t\t\t\"properties\": {\n\t\t\t\t\t\"identificador_objeto_maritimo\": {\n\t\t\t\t\t\t\"type\": \"string\",\n\t\t\t\t\t\t\"maxLength\": 50\n\t\t\t\t\t},\n\t\t\t\t\t\"tipo_embarcacao\": {\n\t\t\t\t\t\t\"type\": \"integer\",\n\t\t\t\t\t\t\"enum\": [1, 2, 3, 4, 5, 6, 99]\n\t\t\t\t\t},\n\t\t\t\t\t\"descricao_embarcacao\": {\n\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\"string\",\n\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t],\n\t\t\t\t\t\t\"maxLength\": 500\n\t\t\t\t\t},\n\t\t\t\t\t\"registro_embarcacao\": {\n\t\t\t\t\t\t\"type\": \"string\",\n\t\t\t\t\t\t\"maxLength\": 500\n\t\t\t\t\t}\n\t\t\t\t},\n\t\t\t\t\"required\": [\n\t\t\t\t\t\"identificador_objeto_maritimo\",\n\t\t\t\t\t\"tipo_embarcacao\",\n\t\t\t\t\t\"registro_embarcacao\"\n\t\t\t\t]\n\t\t\t}\n\t\t},\n\t\t\"objeto_aeronautico\": {\n\t\t\t\"type\": [\n\t\t\t\t\"array\",\n\t\t\t\t\"null\"\n\t\t\t],\n\t\t\t\"minItems\": 0,\n\t\t\t\"items\": {\n\t\t\t\t\"type\": \"object\",\n\t\t\t\t\"additionalProperties\": false,\n\t\t\t\t\"properties\": {\n\t\t\t\t\t\"identificador_objeto_aeronave\": {\n\t\t\t\t\t\t\"type\": \"string\",\n\t\t\t\t\t\t\"pattern\": \"^[A-Z]{2}-[A-Z]{3}$\",\n\t\t\t\t\t\t\"maxLength\": 6\n\t\t\t\t\t},\n\t\t\t\t\t\"natureza_operacao_aeronave\": {\n\t\t\t\t\t\t\"type\": \"integer\",\n\t\t\t\t\t\t\"enum\": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 99]\n\t\t\t\t\t}\n\t\t\t\t},\n\t\t\t\t\"required\": [\n\t\t\t\t\t\"identificador_objeto_aeronave\",\n\t\t\t\t\t\"natureza_operacao_aeronave\"\n\t\t\t\t]\n\t\t\t}\n\t\t},\n\t\t\"exterior\": {\n\t\t\t\"type\": [\n\t\t\t\t\"array\",\n\t\t\t\t\"null\"\n\t\t\t],\n\t\t\t\"minItems\": 0,\n\t\t\t\"items\": {\n\t\t\t\t\"type\": \"object\",\n\t\t\t\t\"additionalProperties\": false,\n\t\t\t\t\"properties\": {\n\t\t\t\t\t\"identificador_exterior\": {\n\t\t\t\t\t\t\"type\": \"string\",\n\t\t\t\t\t\t\"maxLength\": 50\n\t\t\t\t\t},\n\t\t\t\t\t\"pais_origem_risco\": {\n\t\t\t\t\t\t\"type\": \"string\",\n\t\t\t\t\t\t\"pattern\": \"^[A-Z]{3}$\"\n\t\t\t\t\t},\n\t\t\t\t\t\"grupo_ramo\": {\n\t\t\t\t\t\t\"type\": \"string\",\n\t\t\t\t\t\t\"maxLength\": 4\n\t\t\t\t\t}\n\t\t\t\t},\n\t\t\t\t\"required\": [\n\t\t\t\t\t\"identificador_exterior\",\n\t\t\t\t\t\"pais_origem_risco\",\n\t\t\t\t\t\"grupo_ramo\"\n\t\t\t\t]\n\t\t\t}\n\t\t},\n\t\t\"objeto_rural\": {\n\t\t\t\"type\": [\n\t\t\t\t\"array\",\n\t\t\t\t\"null\"\n\t\t\t],\n\t\t\t\"minItems\": 0,\n\t\t\t\"items\": {\n\t\t\t\t\"type\": \"object\",\n\t\t\t\t\"additionalProperties\": false,\n\t\t\t\t\"properties\": {\n\t\t\t\t\t\"identificador_objeto_rural\": {\n\t\t\t\t\t\t\"type\": \"string\",\n\t\t\t\t\t\t\"maxLength\": 50\n\t\t\t\t\t},\n\t\t\t\t\t\"tipo_cobertura\": {\n\t\t\t\t\t\t\"type\": \"integer\",\n\t\t\t\t\t\t\"enum\": [1, 2, 3, 4, 5, 6, 7]\n\t\t\t\t\t},\n\t\t\t\t\t\"possui_fesr\": {\n\t\t\t\t\t\t\"type\": \"boolean\"\n\t\t\t\t\t},\n\t\t\t\t\t\"valor_premio_subvencionado\": {\n\t\t\t\t\t\t\"type\": \"number\",\n\t\t\t\t\t\t\"minimum\": 0,\n\t\t\t\t\t\t\"maximum\": 99999999999999.98\n\t\t\t\t\t},\n\t\t\t\t\t\"origem_subvencao\": {\n\t\t\t\t\t\t\"type\": \"string\",\n\t\t\t\t\t\t\"enum\": [\"NA\", \"AC\", \"AL\", \"AP\", \"AM\", \"BA\", \"CE\", \"DF\", \"ES\", \"GO\", \"MA\", \"MT\", \"MS\", \"MG\", \"PA\", \"PB\", \"PR\", \"PE\", \"PI\", \"RJ\", \"RN\", \"RS\", \"RO\", \"RR\", \"SC\", \"SP\", \"SE\", \"TO\"]\n\t\t\t\t\t},\n\t\t\t\t\t\"area_segurada_total\": {\n\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\"number\",\n\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t],\n\t\t\t\t\t\t\"minimum\": 0,\n\t\t\t\t\t\t\"maximum\": 99999999999999.98\n\t\t\t\t\t},\n\t\t\t\t\t\"unidade_medida_area_segurada\": {\n\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\"integer\",\n\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t],\n\t\t\t\t\t\t\"enum\": [1, 2, null]\n\t\t\t\t\t},\n\t\t\t\t\t\"codigo_cultura\": {\n\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\"string\",\n\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t],\n\t\t\t\t\t\t\"maxLength\": 8\n\t\t\t\t\t},\n\t\t\t\t\t\"codigo_bem\": {\n\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\"integer\",\n\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t],\n\t\t\t\t\t\t\"enum\": [10, 50, 51, 52, 53, 60, 70, 71, 72, 99, null]\n\t\t\t\t\t},\n\t\t\t\t\t\"codigo_rebanho\": {\n\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\"integer\",\n\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t],\n\t\t\t\t\t\t\"enum\": [1, 2, 3, 4, 5, 6, 7, 99, null]\n\t\t\t\t\t},\n\t\t\t\t\t\"codigo_floresta\": {\n\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\"integer\",\n\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t],\n\t\t\t\t\t\t\"enum\": [1, 2, 3, 4, 99, null]\n\t\t\t\t\t},\n\t\t\t\t\t\"municipio_rural\": {\n\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\"integer\",\n\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t]\n\t\t\t\t\t},\n\t\t\t\t\t\"uf\": {\n\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\"string\",\n\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t],\n\t\t\t\t\t\t\"pattern\": \"^[A-Z]{2}$\",\n\t\t\t\t\t\t\"enum\": [\"NA\", \"AC\", \"AL\", \"AP\", \"AM\", \"BA\", \"CE\", \"DF\", \"ES\", \"GO\", \"MA\", \"MT\", \"MS\", \"MG\", \"PA\", \"PB\", \"PR\", \"PE\", \"PI\", \"RJ\", \"RN\", \"RS\", \"RO\", \"RR\", \"SC\", \"SP\", \"SE\", \"TO\", null]\n\t\t\t\t\t},\n\t\t\t\t\t\"percentual_despesas_administrativas\": {\n\t\t\t\t\t\t\"type\": \"number\",\n\t\t\t\t\t\t\"minimum\": 0,\n\t\t\t\t\t\t\"maximum\": 99999.99\n\t\t\t\t\t}\n\t\t\t\t},\n\t\t\t\t\"required\": [\n\t\t\t\t\t\"identificador_objeto_rural\",\n\t\t\t\t\t\"tipo_cobertura\",\n\t\t\t\t\t\"possui_fesr\",\n\t\t\t\t\t\"valor_premio_subvencionado\",\n\t\t\t\t\t\"origem_subvencao\",\n\t\t\t\t\t\"percentual_despesas_administrativas\"\n\t\t\t\t]\n\t\t\t}\n\t\t},\n\t\t\"objeto_responsabilidades\": {\n\t\t\t\"type\": [\n\t\t\t\t\"array\",\n\t\t\t\t\"null\"\n\t\t\t],\n\t\t\t\"minItems\": 0,\n\t\t\t\"items\": {\n\t\t\t\t\"type\": \"object\",\n\t\t\t\t\"additionalProperties\": false,\n\t\t\t\t\"properties\": {\n\t\t\t\t\t\"identificador_objeto_responsabilidades\": {\n\t\t\t\t\t\t\"type\": \"string\",\n\t\t\t\t\t\t\"maxLength\": 50\n\t\t\t\t\t},\n\t\t\t\t\t\"possui_rc_profissional\": {\n\t\t\t\t\t\t\"type\": \"boolean\"\n\t\t\t\t\t},\n\t\t\t\t\t\"classe_profissional\": {\n\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\"integer\",\n\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t],\n\t\t\t\t\t\t\"enum\": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 99, null]\n\t\t\t\t\t},\n\t\t\t\t\t\"possui_retroatividade\": {\n\t\t\t\t\t\t\"type\": \"boolean\"\n\t\t\t\t\t}\n\t\t\t\t},\n\t\t\t\t\"required\": [\n\t\t\t\t\t\"identificador_objeto_responsabilidades\",\n\t\t\t\t\t\"possui_rc_profissional\",\n\t\t\t\t\t\"possui_retroatividade\"\n\t\t\t\t]\n\t\t\t}\n\t\t},\n\t\t\"objeto_patrimonial\": {\n\t\t\t\"type\": [\n\t\t\t\t\"array\",\n\t\t\t\t\"null\"\n\t\t\t],\n\t\t\t\"minItems\": 0,\n\t\t\t\"items\": {\n\t\t\t\t\"type\": \"object\",\n\t\t\t\t\"additionalProperties\": false,\n\t\t\t\t\"properties\": {\n\t\t\t\t\t\"identificador_objeto_patrimonial\": {\n\t\t\t\t\t\t\"type\": \"string\",\n\t\t\t\t\t\t\"maxLength\": 50\n\t\t\t\t\t},\n\t\t\t\t\t\"tipo_imovel_segurado\": {\n\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\"integer\",\n\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t]\n\t\t\t\t\t},\n\t\t\t\t\t\"complementar_objeto_patrimonial\": {\n\t\t\t\t\t\t\"type\": \"integer\",\n\t\t\t\t\t\t\"enum\": [101, 102, 103, 104, 199, 201, 202, 203, 204, 205, 206, 207, 299, 301, 302, 303, 304, 399]\n\t\t\t\t\t},\n\t\t\t\t\t\"tipo_estruturacao_condominio\": {\n\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\"integer\",\n\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t],\n\t\t\t\t\t\t\"enum\": [1, 2, 3, null]\n\t\t\t\t\t},\n\t\t\t\t\t\"cobertura_basica\": {\n\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\"integer\",\n\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t],\n\t\t\t\t\t\t\"enum\": [1, 2, null]\n\t\t\t\t\t},\n\t\t\t\t\t\"uf\": {\n\t\t\t\t\t\t\"type\": \"string\",\n\t\t\t\t\t\t\"pattern\": \"^[A-Z]{2}$\",\n\t\t\t\t\t\t\"enum\": [\"NA\", \"AC\", \"AL\", \"AP\", \"AM\", \"BA\", \"CE\", \"DF\", \"ES\", \"GO\", \"MA\", \"MT\", \"MS\", \"MG\", \"PA\", \"PB\", \"PR\", \"PE\", \"PI\", \"RJ\", \"RN\", \"RS\", \"RO\", \"RR\", \"SC\", \"SP\", \"SE\", \"TO\"]\n\t\t\t\t\t},\n\t\t\t\t\t\"codigo_postal\": {\n\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\"string\",\n\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t],\n\t\t\t\t\t\t\"pattern\": \"^[0-9]{8}$\"\n\t\t\t\t\t},\n\t\t\t\t\t\"codigo_cnae\": {\n\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\"string\",\n\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t],\n\t\t\t\t\t\t\"maxLength\": 2\n\t\t\t\t\t},\n\t\t\t\t\t\"quantidade_unidades_estado\": {\n\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\"integer\",\n\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t],\n\t\t\t\t\t\t\"minimum\": 0,\n\t\t\t\t\t\t\"maximum\": 9999\n\t\t\t\t\t}\n\t\t\t\t},\n\t\t\t\t\"required\": [\n\t\t\t\t\t\"identificador_objeto_patrimonial\",\n\t\t\t\t\t\"complementar_objeto_patrimonial\",\n\t\t\t\t\t\"uf\"\n\t\t\t\t]\n\t\t\t}\n\t\t},\n\t\t\"automovel\": {\n\t\t\t\"type\": [\n\t\t\t\t\"object\",\n\t\t\t\t\"null\"\n\t\t\t],\n\t\t\t\"additionalProperties\": false,\n\t\t\t\"properties\": {\n\t\t\t\t\"rede_reparacao\": {\n\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\"integer\",\n\t\t\t\t\t\t\"null\"\n\t\t\t\t\t],\n\t\t\t\t\t\"enum\": [1, 2, 3, null]\n\t\t\t\t},\n\t\t\t\t\"tipo_pecas\": {\n\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\"integer\",\n\t\t\t\t\t\t\"null\"\n\t\t\t\t\t],\n\t\t\t\t\t\"enum\": [1, 2, 3, null]\n\t\t\t\t},\n\t\t\t\t\"classificacao_pecas\": {\n\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\"integer\",\n\t\t\t\t\t\t\"null\"\n\t\t\t\t\t],\n\t\t\t\t\t\"enum\": [1, 2, 3, null]\n\t\t\t\t},\n\t\t\t\t\"nacionalidade_pecas\": {\n\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\"integer\",\n\t\t\t\t\t\t\"null\"\n\t\t\t\t\t],\n\t\t\t\t\t\"enum\": [1, 2, 3, null]\n\t\t\t\t},\n\t\t\t\t\"tipo_vigencia\": {\n\t\t\t\t\t\"type\": \"integer\",\n\t\t\t\t\t\"enum\": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 99]\n\t\t\t\t},\n\t\t\t\t\"tipo_indenizacao\": {\n\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\"integer\",\n\t\t\t\t\t\t\"null\"\n\t\t\t\t\t],\n\t\t\t\t\t\"enum\": [1, 2, 99, null]\n\t\t\t\t},\n\t\t\t\t\"percentual_indenizacao_parcial\": {\n\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\"number\",\n\t\t\t\t\t\t\"null\"\n\t\t\t\t\t],\n\t\t\t\t\t\"minimum\": 0,\n\t\t\t\t\t\"maximum\": 99999.99\n\t\t\t\t},\n\t\t\t\t\"percentual_lmi\": {\n\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\"number\",\n\t\t\t\t\t\t\"null\"\n\t\t\t\t\t],\n\t\t\t\t\t\"minimum\": 0,\n\t\t\t\t\t\"maximum\": 99999.99\n\t\t\t\t},\n\t\t\t\t\"dias_cobertura\": {\n\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\"string\",\n\t\t\t\t\t\t\"null\"\n\t\t\t\t\t],\n\t\t\t\t\t\"minimum\": 0,\n\t\t\t\t\t\"maximum\": 99999\n\t\t\t\t},\n\t\t\t\t\"cobertura_vinculada\": {\n\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\"integer\",\n\t\t\t\t\t\t\"null\"\n\t\t\t\t\t],\n\t\t\t\t\t\"enum\": [1, 2, 99, null]\n\t\t\t\t}\n\t\t\t},\n\t\t\t\"required\": [\n\t\t\t\t\"tipo_vigencia\"\n\t\t\t]\n\t\t},\n\t\t\"objeto_auto\": {\n\t\t\t\"type\": [\n\t\t\t\t\"array\",\n\t\t\t\t\"null\"\n\t\t\t],\n\t\t\t\"minItems\": 0,\n\t\t\t\"items\": {\n\t\t\t\t\"type\": \"object\",\n\t\t\t\t\"additionalProperties\": false,\n\t\t\t\t\"properties\": {\n\t\t\t\t\t\"identificador_objeto_auto\": {\n\t\t\t\t\t\t\"type\": \"string\",\n\t\t\t\t\t\t\"maxLength\": 50\n\t\t\t\t\t},\n\t\t\t\t\t\"possui_cobertura_casco\": {\n\t\t\t\t\t\t\"type\": \"boolean\"\n\t\t\t\t\t},\n\t\t\t\t\t\"possui_identificacao\": {\n\t\t\t\t\t\t\"type\": \"boolean\"\n\t\t\t\t\t},\n\t\t\t\t\t\"placa\": {\n\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\"string\",\n\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t],\n\t\t\t\t\t\t\"pattern\": \"^[A-Z0-9]{6,7}$\"\n\t\t\t\t\t},\n\t\t\t\t\t\"renavam\": {\n\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\"string\",\n\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t],\n\t\t\t\t\t\t\"pattern\": \"^[0-9]{9,11}$\"\n\t\t\t\t\t},\n\t\t\t\t\t\"tipo\": {\n\t\t\t\t\t\t\"type\": \"integer\",\n\t\t\t\t\t\t\"enum\": [4, 5, 6]\n\t\t\t\t\t},\n\t\t\t\t\t\"tipo_prod\": {\n\t\t\t\t\t\t\"type\": \"integer\",\n\t\t\t\t\t\t\"enum\": [1, 2]\n\t\t\t\t\t},\n\t\t\t\t\t\"modalidade_casco\": {\n\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\"integer\",\n\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t],\n\t\t\t\t\t\t\"enum\": [1, 2, 3, null]\n\t\t\t\t\t},\n\t\t\t\t\t\"descricao_modalidade_casco\": {\n\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\"string\",\n\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t],\n\t\t\t\t\t\t\"maxLength\": 500\n\t\t\t\t\t},\n\t\t\t\t\t\"percentual_tabela_referencia\": {\n\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\"number\",\n\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t],\n\t\t\t\t\t\t\"minimum\": 0,\n\t\t\t\t\t\t\"maximum\": 99999.99\n\t\t\t\t\t},\n\t\t\t\t\t\"tabela_valor_medio\": {\n\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\"integer\",\n\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t],\n\t\t\t\t\t\t\"enum\": [1, 2, 3, 4, 99, null]\n\t\t\t\t\t},\n\t\t\t\t\t\"codigo_modelo\": {\n\t\t\t\t\t\t\"type\": \"string\",\n\t\t\t\t\t\t\"maxLength\": 10\n\t\t\t\t\t},\n\t\t\t\t\t\"ano_modelo\": {\n\t\t\t\t\t\t\"type\": \"integer\",\n\t\t\t\t\t\t\"minimum\": 0,\n\t\t\t\t\t\t\"maximum\": 9999\n\t\t\t\t\t},\n\t\t\t\t\t\"categoria_tarifaria\": {\n\t\t\t\t\t\t\"type\": \"string\",\n\t\t\t\t\t\t\"maxLength\": 5\n\t\t\t\t\t},\n\t\t\t\t\t\"is_casco\": {\n\t\t\t\t\t\t\"type\": \"number\",\n\t\t\t\t\t\t\"minimum\": 0,\n\t\t\t\t\t\t\"maximum\": 99999999999999.98\n\t\t\t\t\t},\n\t\t\t\t\t\"is_rcfv_dm\": {\n\t\t\t\t\t\t\"type\": \"number\",\n\t\t\t\t\t\t\"minimum\": 0,\n\t\t\t\t\t\t\"maximum\": 99999999999999.98\n\t\t\t\t\t},\n\t\t\t\t\t\"is_rcfv_dc\": {\n\t\t\t\t\t\t\"type\": \"number\",\n\t\t\t\t\t\t\"minimum\": 0,\n\t\t\t\t\t\t\"maximum\": 99999999999999.98\n\t\t\t\t\t},\n\t\t\t\t\t\"is_rcfv_dmorais\": {\n\t\t\t\t\t\t\"type\": \"number\",\n\t\t\t\t\t\t\"minimum\": 0,\n\t\t\t\t\t\t\"maximum\": 99999999999999.98\n\t\t\t\t\t},\n\t\t\t\t\t\"is_app_ma\": {\n\t\t\t\t\t\t\"type\": \"number\",\n\t\t\t\t\t\t\"minimum\": 0,\n\t\t\t\t\t\t\"maximum\": 99999999999999.98\n\t\t\t\t\t},\n\t\t\t\t\t\"is_app_ipa\": {\n\t\t\t\t\t\t\"type\": \"number\",\n\t\t\t\t\t\t\"minimum\": 0,\n\t\t\t\t\t\t\"maximum\": 99999999999999.98\n\t\t\t\t\t},\n\t\t\t\t\t\"is_app_dmh\": {\n\t\t\t\t\t\t\"type\": \"number\",\n\t\t\t\t\t\t\"minimum\": 0,\n\t\t\t\t\t\t\"maximum\": 99999999999999.98\n\t\t\t\t\t},\n\t\t\t\t\t\"pr_casco\": {\n\t\t\t\t\t\t\"type\": \"number\",\n\t\t\t\t\t\t\"minimum\": 0,\n\t\t\t\t\t\t\"maximum\": 99999999999999.98\n\t\t\t\t\t},\n\t\t\t\t\t\"pr_rcfv_dm\": {\n\t\t\t\t\t\t\"type\": \"number\",\n\t\t\t\t\t\t\"minimum\": 0,\n\t\t\t\t\t\t\"maximum\": 99999999999999.98\n\t\t\t\t\t},\n\t\t\t\t\t\"pr_rcfv_dc\": {\n\t\t\t\t\t\t\"type\": \"number\",\n\t\t\t\t\t\t\"minimum\": 0,\n\t\t\t\t\t\t\"maximum\": 99999999999999.98\n\t\t\t\t\t},\n\t\t\t\t\t\"pr_rcfv_dmorais\": {\n\t\t\t\t\t\t\"type\": \"number\",\n\t\t\t\t\t\t\"minimum\": 0,\n\t\t\t\t\t\t\"maximum\": 99999999999999.98\n\t\t\t\t\t},\n\t\t\t\t\t\"pr_app_ma\": {\n\t\t\t\t\t\t\"type\": \"number\",\n\t\t\t\t\t\t\"minimum\": 0,\n\t\t\t\t\t\t\"maximum\": 99999999999999.98\n\t\t\t\t\t},\n\t\t\t\t\t\"pr_app_ipa\": {\n\t\t\t\t\t\t\"type\": \"number\",\n\t\t\t\t\t\t\"minimum\": 0,\n\t\t\t\t\t\t\"maximum\": 99999999999999.98\n\t\t\t\t\t},\n\t\t\t\t\t\"pr_app_dmh\": {\n\t\t\t\t\t\t\"type\": \"number\",\n\t\t\t\t\t\t\"minimum\": 0,\n\t\t\t\t\t\t\"maximum\": 99999999999999.98\n\t\t\t\t\t},\n\t\t\t\t\t\"pr_outros\": {\n\t\t\t\t\t\t\"type\": \"number\",\n\t\t\t\t\t\t\"minimum\": 0,\n\t\t\t\t\t\t\"maximum\": 99999999999999.98\n\t\t\t\t\t},\n\t\t\t\t\t\"cep_risco\": {\n\t\t\t\t\t\t\"type\": \"string\",\n\t\t\t\t\t\t\"pattern\": \"^[0-9]{8}$\"\n\t\t\t\t\t},\n\t\t\t\t\t\"municipio_risco\": {\n\t\t\t\t\t\t\"type\": \"integer\"\n\t\t\t\t\t},\n\t\t\t\t\t\"uf\": {\n\t\t\t\t\t\t\"type\": \"string\",\n\t\t\t\t\t\t\"pattern\": \"^[A-Z]{2}$\",\n\t\t\t\t\t\t\"enum\": [\"NA\", \"AC\", \"AL\", \"AP\", \"AM\", \"BA\", \"CE\", \"DF\", \"ES\", \"GO\", \"MA\", \"MT\", \"MS\", \"MG\", \"PA\", \"PB\", \"PR\", \"PE\", \"PI\", \"RJ\", \"RN\", \"RS\", \"RO\", \"RR\", \"SC\", \"SP\", \"SE\", \"TO\"]\n\t\t\t\t\t},\n\t\t\t\t\t\"codigo_utilizacao\": {\n\t\t\t\t\t\t\"type\": \"integer\",\n\t\t\t\t\t\t\"enum\": [1, 2, 3, 99]\n\t\t\t\t\t},\n\t\t\t\t\t\"cep_localidade_destino\": {\n\t\t\t\t\t\t\"type\": \"string\",\n\t\t\t\t\t\t\"pattern\": \"^[0-9]{8}$\"\n\t\t\t\t\t},\n\t\t\t\t\t\"cep_localidade_pernoite\": {\n\t\t\t\t\t\t\"type\": \"string\",\n\t\t\t\t\t\t\"pattern\": \"^[0-9]{8}$\"\n\t\t\t\t\t},\n\t\t\t\t\t\"percentual_desconto_bonus\": {\n\t\t\t\t\t\t\"type\": \"number\",\n\t\t\t\t\t\t\"minimum\": 0,\n\t\t\t\t\t\t\"maximum\": 99999.99\n\t\t\t\t\t},\n\t\t\t\t\t\"classe_bonus\": {\n\t\t\t\t\t\t\"type\": \"integer\",\n\t\t\t\t\t\t\"minimum\": 0,\n\t\t\t\t\t\t\"maximum\": 99\n\t\t\t\t\t},\n\t\t\t\t\t\"pessoas_auto\": {\n\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\"array\",\n\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t],\n\t\t\t\t\t\t\"minItems\": 0,\n\t\t\t\t\t\t\"items\": {\n\t\t\t\t\t\t\t\"type\": \"object\",\n\t\t\t\t\t\t\t\"additionalProperties\": false,\n\t\t\t\t\t\t\t\"properties\": {\n\t\t\t\t\t\t\t\t\"codigo_condutor\": {\n\t\t\t\t\t\t\t\t\t\"type\": \"string\",\n\t\t\t\t\t\t\t\t\t\"pattern\": \"^[0-9]{11}$\"\n\t\t\t\t\t\t\t\t},\n\t\t\t\t\t\t\t\t\"sexo\": {\n\t\t\t\t\t\t\t\t\t\"type\": \"integer\",\n\t\t\t\t\t\t\t\t\t\"enum\": [1, 2, 3, 99]\n\t\t\t\t\t\t\t\t},\n\t\t\t\t\t\t\t\t\"data_nascimento\": {\n\t\t\t\t\t\t\t\t\t\"type\": \"string\",\n\t\t\t\t\t\t\t\t\t\"format\": \"date\",\n\t\t\t\t\t\t\t\t\t\"pattern\": \"^(19|20)\\\\d\\\\d-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$\"\n\t\t\t\t\t\t\t\t},\n\t\t\t\t\t\t\t\t\"tempo_habilitacao\": {\n\t\t\t\t\t\t\t\t\t\"type\": \"integer\",\n\t\t\t\t\t\t\t\t\t\"minimum\": 0,\n\t\t\t\t\t\t\t\t\t\"maximum\": 999\n\t\t\t\t\t\t\t\t}\n\t\t\t\t\t\t\t},\n\t\t\t\t\t\t\t\"required\": [\n\t\t\t\t\t\t\t\t\"codigo_condutor\",\n\t\t\t\t\t\t\t\t\"sexo\",\n\t\t\t\t\t\t\t\t\"data_nascimento\",\n\t\t\t\t\t\t\t\t\"tempo_habilitacao\"\n\t\t\t\t\t\t\t]\n\t\t\t\t\t\t}\n\t\t\t\t\t}\n\t\t\t\t},\n\t\t\t\t\"required\": [\n\t\t\t\t\t\"identificador_objeto_auto\",\n\t\t\t\t\t\"possui_cobertura_casco\",\n\t\t\t\t\t\"possui_identificacao\",\n\t\t\t\t\t\"tipo\",\n\t\t\t\t\t\"tipo_prod\",\n\t\t\t\t\t\"codigo_modelo\",\n\t\t\t\t\t\"ano_modelo\",\n\t\t\t\t\t\"categoria_tarifaria\",\n\t\t\t\t\t\"is_casco\",\n\t\t\t\t\t\"is_rcfv_dm\",\n\t\t\t\t\t\"is_rcfv_dc\",\n\t\t\t\t\t\"is_rcfv_dmorais\",\n\t\t\t\t\t\"is_app_ma\",\n\t\t\t\t\t\"is_app_ipa\",\n\t\t\t\t\t\"is_app_dmh\",\n\t\t\t\t\t\"pr_casco\",\n\t\t\t\t\t\"pr_rcfv_dm\",\n\t\t\t\t\t\"pr_rcfv_dc\",\n\t\t\t\t\t\"pr_rcfv_dmorais\",\n\t\t\t\t\t\"pr_app_ma\",\n\t\t\t\t\t\"pr_app_ipa\",\n\t\t\t\t\t\"pr_app_dmh\",\n\t\t\t\t\t\"pr_outros\",\n\t\t\t\t\t\"cep_risco\",\n\t\t\t\t\t\"municipio_risco\",\n\t\t\t\t\t\"uf\",\n\t\t\t\t\t\"codigo_utilizacao\",\n\t\t\t\t\t\"cep_localidade_destino\",\n\t\t\t\t\t\"cep_localidade_pernoite\",\n\t\t\t\t\t\"percentual_desconto_bonus\",\n\t\t\t\t\t\"classe_bonus\"\n\t\t\t\t]\n\t\t\t}\n\t\t},\n\t\t\"objeto_habitacional\": {\n\t\t\t\"type\": [\n\t\t\t\t\"array\",\n\t\t\t\t\"null\"\n\t\t\t],\n\t\t\t\"minItems\": 0,\n\t\t\t\"items\": {\n\t\t\t\t\"type\": \"object\",\n\t\t\t\t\"additionalProperties\": false,\n\t\t\t\t\"properties\": {\n\t\t\t\t\t\"documento\": {\n\t\t\t\t\t\t\"type\": \"string\",\n\t\t\t\t\t\t\"pattern\": \"^[0-9]{11,14}$\"\n\t\t\t\t\t},\n\t\t\t\t\t\"nome\": {\n\t\t\t\t\t\t\"type\": \"string\",\n\t\t\t\t\t\t\"maxLength\": 144\n\t\t\t\t\t},\n\t\t\t\t\t\"indice_atualizacao_contrato\": {\n\t\t\t\t\t\t\"type\": \"integer\",\n\t\t\t\t\t\t\"enum\": [1, 2, 3, 4, 5, 6, 7, 8, 99]\n\t\t\t\t\t},\n\t\t\t\t\t\"descricao_indice_contrato\": {\n\t\t\t\t\t\t\"type\": [\n\t\t\t\t\t\t\t\"string\",\n\t\t\t\t\t\t\t\"null\"\n\t\t\t\t\t\t],\n\t\t\t\t\t\t\"maxLength\": 500\n\t\t\t\t\t},\n\t\t\t\t\t\"percentual_juros_anual\": {\n\t\t\t\t\t\t\"type\": \"number\",\n\t\t\t\t\t\t\"minimum\": 0,\n\t\t\t\t\t\t\"maximum\": 999.9999\n\t\t\t\t\t},\n\t\t\t\t\t\"percentual_custo_efetivo\": {\n\t\t\t\t\t\t\"type\": \"number\",\n\t\t\t\t\t\t\"minimum\": 0,\n\t\t\t\t\t\t\"maximum\": 999.9999\n\t\t\t\t\t},\n\t\t\t\t\t\"tipo_imovel_financiado\": {\n\t\t\t\t\t\t\"type\": \"integer\",\n\t\t\t\t\t\t\"enum\": [1, 2, 3, 99]\n\t\t\t\t\t},\n\t\t\t\t\t\"codigo_postal\": {\n\t\t\t\t\t\t\"type\": \"string\",\n\t\t\t\t\t\t\"pattern\": \"^[0-9]{8}$\"\n\t\t\t\t\t}\n\t\t\t\t},\n\t\t\t\t\"required\": [\n\t\t\t\t\t\"documento\",\n\t\t\t\t\t\"nome\",\n\t\t\t\t\t\"indice_atualizacao_contrato\",\n\t\t\t\t\t\"percentual_juros_anual\",\n\t\t\t\t\t\"percentual_custo_efetivo\",\n\t\t\t\t\t\"tipo_imovel_financiado\",\n\t\t\t\t\t\"codigo_postal\"\n\t\t\t\t]\n\t\t\t}\n\t\t}\n\t},\n\t\"required\": [\n\t\t\"codigo_seguradora\",\n\t\t\"apolice_codigo\",\n\t\t\"tipo_documento_emitido\",\n\t\t\"natureza_documento\",\n\t\t\"data_emissao\",\n\t\t\"data_inicio\",\n\t\t\"data_termino\",\n\t\t\"moeda_apolice\",\n\t\t\"limite_maximo_garantia_real\",\n\t\t\"percentual_retido\",\n\t\t\"possui_beneficiario\",\n\t\t\"possui_beneficiario_final\",\n\t\t\"possui_intermediario\",\n\t\t\"retificacao_registro\",\n\t\t\"premio_contribuicao\"\n\t]\n}",
+          "simplifyResults": true
+        },
+        "stepName": "Validator V2 (JSON Schema)",
+        "type": "connector"
+      },
+      {
+        "id": "0dab92bb-0d06-4fae-8b14-ccf5a4a3760f",
+        "name": "",
+        "otherwise": "Success validator  (2)",
+        "stepName": "Choice",
+        "type": "choice",
+        "when": [
+          {
+            "jsonPath": "$.[?(@.success == false)]",
+            "target": "Error validator  (2)"
+          }
+        ]
+      }
+    ],
+    "82e82ae2-0d72-45ac-90ed-4c7fc487e803-onProcessTrack": [
+      {
+        "doubleBracesAlias": "session-management-5",
+        "fields": [
+          "file",
+          "data"
+        ],
+        "id": "9691b159-dcf8-4669-aa61-4a4eb1c1531e",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Get file, data",
+        "type": "session-management"
+      },
+      {
+        "accountLabel": "dgb-internal-object-store-account",
+        "doubleBracesAlias": "object-store-2",
+        "id": "74659a35-f1ea-4d51-b060-dbfaa739c213",
+        "name": "object-store-connector",
+        "params": {
+          "document": "{\n  $set: {\n    \"data\": {{ message.data }},\n    \"ativo\": true\n  }\n}",
+          "failOnError": false,
+          "isolated": false,
+          "objectId": "{{ CONCAT(message.data.apolice_codigo, \"-\", message.data.certificado_codigo, \"-\", message.data.codigo_seguradora) }}",
+          "objectStore": "base-temp-documentos",
+          "operation": "UPDATE",
+          "unique": true,
+          "upsert": true
+        },
+        "stepName": "Insert base-temp-documentos",
+        "type": "connector"
+      },
+      {
+        "id": "1777da72-5fe4-464a-b8b4-c957d7b3dd47",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "INFO",
+          "message": "Insert documento {{ message.$ }}"
+        },
+        "stepName": "Insert documento",
+        "type": "connector"
+      }
+    ],
+    "8978b176-3ba4-4406-a7a3-89b7fc0c0aa2-onExceptionTrack": [
+      {
+        "id": "7b290913-d7d4-4e89-9d6a-487fa5d49de8",
+        "name": "throw-error-connector",
+        "params": {
+          "customError": "{{ message.$ }}",
+          "customErrorEnabled": true
+        },
+        "stepName": "Throw Error",
+        "type": "connector"
+      }
+    ],
+    "8978b176-3ba4-4406-a7a3-89b7fc0c0aa2-onProcessTrack": [
+      {
+        "doubleBracesAlias": "session-management-20",
+        "fields": [
+          "file",
+          "data"
+        ],
+        "id": "2f414b48-9d58-4097-b9a1-d8c8f7f1f74c",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Get data, file",
+        "type": "session-management"
+      },
+      {
+        "id": "0d958a3e-c866-4064-bd8c-353e07a81577",
+        "name": "",
+        "otherwise": "Não existe bloco cobertura_risco_seguro (14)",
+        "stepName": "Choice",
+        "type": "choice",
+        "when": [
+          {
+            "jsonPath": "$.[?(@.data.cobertura_risco_seguro \u0026\u0026 @.data.cobertura_risco_seguro.length() \u003e 0)]",
+            "target": "Existe bloco cobertura_risco_seguro  (2)"
+          }
+        ]
+      }
+    ],
+    "93659799-3bc8-44e8-a4cc-6432b18f0cc1-onExceptionTrack": [
+      {
+        "id": "dc93de27-4fa2-4052-b6e5-d456ac2a229f",
+        "name": "throw-error-connector",
+        "params": {
+          "customError": "{{ message.$ }}",
+          "customErrorEnabled": true
+        },
+        "stepName": "Throw Error",
+        "type": "connector"
+      }
+    ],
+    "93659799-3bc8-44e8-a4cc-6432b18f0cc1-onProcessTrack": [
+      {
+        "doubleBracesAlias": "session-management-23",
+        "fields": [
+          "file",
+          "data"
+        ],
+        "id": "cbda6c49-f3de-4f6e-97ba-1bb0d15b6d3a",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Get data, file",
+        "type": "session-management"
+      },
+      {
+        "id": "5bfbd556-e1b8-462c-bc35-eaeb312478ad",
+        "name": "",
+        "otherwise": "Não existe bloco objeto_auto  (4)",
+        "stepName": "Choice",
+        "type": "choice",
+        "when": [
+          {
+            "jsonPath": "$.[?(@.data.objeto_auto \u0026\u0026 @.data.objeto_auto.length() \u003e 0)]",
+            "target": "Existe bloco objeto_auto  (4)"
+          }
+        ]
+      }
+    ],
+    "Cliente existe na base núclea (2)": [
+      {
+        "id": "986cb3f0-8683-4b12-9259-4cd60dfeedc3",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "INFO",
+          "message": "Cliente existe na base núclea"
+        },
+        "stepName": "Cliente existe na base núclea",
+        "type": "connector"
+      }
+    ],
+    "Cliente não existe na base núclea (2)": [
+      {
+        "id": "cba8c90b-3c11-4dff-8cb2-3ed0619e58ab",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "WARN",
+          "message": "Cliente não existe na base núclea {{ message.$ }}"
+        },
+        "stepName": "Cliente não existe na base núclea",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "session-management-15",
+        "fields": [
+          "errors",
+          "data"
+        ],
+        "id": "3c466e96-0263-4749-998e-3737743e0932",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Get errors, data",
+        "type": "session-management"
+      },
+      {
+        "doubleBracesAlias": "jolt-v2-3",
+        "id": "63215c57-c63d-47d6-af15-e925bef5b6b2",
+        "name": "jolt-connector-v2",
+        "params": {
+          "exprReference": false,
+          "failOnError": false,
+          "joltExpr": "[\n  {\n    \"operation\": \"modify-default-beta\",\n    \"spec\": {\n      \"errors\": [],\n      \"erro\": {\n        \"bloco\": \"documento\",\n        \"campo\": \"codigo_seguradora\",\n        \"valor\": \"@(2,data.codigo_seguradora)\",\n        \"erros\": [{\n          \"codigo\": \"ESRO0006\",\n          \"mensagem\": \"Campo 'codigo_seguradora' com valor inválido (Não cadastrado na base Núclea).\"\n        }]\n      }\n    }\n  },\n  {\n    \"operation\": \"shift\",\n    \"spec\": {\n      \"errors\": \"\u0026\",\n      \"erro\": \"errors.[]\"\n    }\n  },\n  {\n    \"operation\": \"cardinality\",\n    \"spec\": {\n      \"errors\": {\n        \"*\": {\n          \"erros\": \"MANY\"\n        }\n      }\n    }\n  }\n]\n"
+        },
+        "stepName": "Default errors \u0026Push",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "session-management-18",
+        "fields": [
+          "errors"
+        ],
+        "id": "ea33d6fb-02c4-43ae-9ce1-179fa20a3f0a",
+        "name": "",
+        "operation": "PUT",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Put errors",
+        "type": "session-management"
+      }
+    ],
+    "Error validator  (2)": [
+      {
+        "id": "c32f84da-9334-416b-ae76-4bd7717a5c5f",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "WARN",
+          "message": "Error validator {{ message.$ }}"
+        },
+        "stepName": "Error validator",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "jolt-v2-1",
+        "id": "c60fd79e-48ce-4ff0-914c-399d71a97b56",
+        "name": "jolt-connector-v2",
+        "params": {
+          "exprReference": false,
+          "failOnError": false,
+          "joltExpr": "[\n  {\n    \"operation\": \"shift\",\n    \"spec\": {\n      \"validation\": {\n        \"*\": {\n          \"@\": \"errors[#2].message\",\n          \"#ESRO0001\": \"errors[#2].codigo\"\n        }\n      }\n    }\n  }\n]\n"
+        },
+        "stepName": "Generate errors array",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "session-management-10",
+        "fields": [
+          "file",
+          "data"
+        ],
+        "id": "483f47fa-4489-4b36-8c86-b2236a65ac0b",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Get file, data",
+        "type": "session-management"
+      },
+      {
+        "doubleBracesAlias": "jslt-1",
+        "id": "0750589a-8283-47f0-9b15-c1d555354f6b",
+        "name": "jslt-connector",
+        "params": {
+          "failOnError": false,
+          "jsltExpr": "let file = .file\nlet data = .data\nlet errors = [ for(.errors) \n  let _s = split(.message, \"[:]\")\n  let path = $_s[0]\n  let _p = split($path, \"[.]\")\n\n  let campo = $_p[ size($_p) - 1 ]\n  let bloco = if (size($_p) \u003e 2) $_p[ size($_p) - 2 ] else $file.layout\n  let valor = get-key($data, join($_p[ 1 : size($_p) ], \".\"), null)\n\n\n  {\n    \"bloco\": $bloco,\n    \"campo\": $campo,\n    \"valor\": $valor,\n    \"erros\": [{\n      \"codigo\": .codigo,\n      \"mensagem\": .message\n    }]\n  }\n]\n\n{\n\t\"errors\": $errors,\n\t*: .\n}",
+          "payload": "{{ message.$ }}",
+          "rawMode": false
+        },
+        "stepName": "Ajusta errors",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "session-management-11",
+        "fields": [
+          "errors"
+        ],
+        "id": "fdc8085f-7235-4bdd-a5d7-6ff96adce59c",
+        "name": "",
+        "operation": "PUT",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Put errors",
+        "type": "session-management"
+      }
+    ],
+    "Existe Cultura  (2)": [
+      {
+        "id": "4915b16a-cbe0-4fe5-82bb-d085feafc8de",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "INFO",
+          "message": "Cultura validada"
+        },
+        "stepName": "Existe Cultura",
+        "type": "connector"
+      }
+    ],
+    "Existe Grupo-Ramo (13)": [
+      {
+        "id": "84af0d96-6a13-4d1f-bafb-126ccf2e5ce9",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "INFO",
+          "message": "Grupo-Ramo validado"
+        },
+        "stepName": "Existe Grupo-Ramo",
+        "type": "connector"
+      }
+    ],
+    "Existe Grupo-Ramo (14)": [
+      {
+        "id": "fa48fb02-a91c-4dec-9350-109b9d86d887",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "INFO",
+          "message": "Grupo-Ramo validado"
+        },
+        "stepName": "Existe Grupo-Ramo",
+        "type": "connector"
+      }
+    ],
+    "Existe bloco cobertura_risco_seguro  (2)": [
+      {
+        "id": "3007eb18-4e68-457e-bddd-f205ba5ff627",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "INFO",
+          "message": "Existe bloco cobertura_risco_seguro"
+        },
+        "stepName": "Existe bloco cobertura_risco_seguro",
+        "type": "connector"
+      },
+      {
+        "accountLabel": "dgb-internal-object-store-account",
+        "doubleBracesAlias": "object-store-14",
+        "id": "c7e6fe3c-47cd-491a-b391-a2b99c6b05c3",
+        "name": "object-store-connector",
+        "params": {
+          "failOnError": false,
+          "isolated": false,
+          "limit": "0",
+          "objectId": "{{ message.data.cobertura_risco_seguro[0].grupo_ramo }}",
+          "objectStore": "base-temp-grupo-ramo",
+          "operation": "FIND",
+          "skip": "0",
+          "sort": "{}",
+          "unique": true
+        },
+        "stepName": "Find grupo_ramo",
+        "type": "connector"
+      },
+      {
+        "id": "dc6beb86-12a4-485b-9b5c-ed4ecf6b5f35",
+        "name": "",
+        "otherwise": "Não existe Grupo-Ramo (14)",
+        "stepName": "Choice",
+        "type": "choice",
+        "when": [
+          {
+            "jsonPath": "$.[?(@.rowCount \u003e 0)]",
+            "target": "Existe Grupo-Ramo (14)"
+          }
+        ]
+      }
+    ],
+    "Existe bloco cobertura_risco_seguro (2)": [
+      {
+        "id": "01b967b8-77ea-4439-ae81-6e98c99de1e3",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "INFO",
+          "message": "Existe bloco cobertura_risco_seguro"
+        },
+        "stepName": "Existe bloco cobertura_risco_seguro",
+        "type": "connector"
+      },
+      {
+        "accountLabel": "dgb-internal-object-store-account",
+        "doubleBracesAlias": "object-store-6",
+        "id": "2fdf5057-9310-4a69-83be-f2b2fe2968dc",
+        "name": "object-store-connector",
+        "params": {
+          "failOnError": false,
+          "isolated": false,
+          "limit": "0",
+          "objectId": "{{ TOSTRING(message.data.cobertura_risco_seguro[0].cod_cobertura_risco) }}",
+          "objectStore": "base-temp-coberturas",
+          "operation": "FIND",
+          "skip": "0",
+          "sort": "{}",
+          "unique": true
+        },
+        "stepName": "Find cobertura_risco_seguro.cod_cobertura_risco",
+        "type": "connector"
+      },
+      {
+        "id": "00eac9b2-c161-4b26-ad96-3a78e95d97ed",
+        "name": "",
+        "otherwise": "Não existe cod_cobertura_risco (2)",
+        "stepName": "Choice",
+        "type": "choice",
+        "when": [
+          {
+            "jsonPath": "$.[?(@.rowCount \u003e 0)]",
+            "target": "Existe cod_cobertura_risco (2)"
+          }
+        ]
+      }
+    ],
+    "Existe bloco exterior  (2)": [
+      {
+        "id": "0ce7aad2-8e94-4776-aadc-f9a5d6625681",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "INFO",
+          "message": "Existe bloco exterior"
+        },
+        "stepName": "Existe bloco exterior",
+        "type": "connector"
+      },
+      {
+        "accountLabel": "dgb-internal-object-store-account",
+        "doubleBracesAlias": "object-store-13",
+        "id": "89b4f361-88f1-4c23-8d5c-807a438df1dd",
+        "name": "object-store-connector",
+        "params": {
+          "failOnError": false,
+          "isolated": false,
+          "limit": "0",
+          "objectId": "{{ message.data.exterior[0].grupo_ramo }}",
+          "objectStore": "base-temp-grupo-ramo",
+          "operation": "FIND",
+          "skip": "0",
+          "sort": "{}",
+          "unique": true
+        },
+        "stepName": "Find exterior.grupo_ramo",
+        "type": "connector"
+      },
+      {
+        "id": "82667f13-1a81-4ac3-8c58-114d1ae0f167",
+        "name": "",
+        "otherwise": "Não existe Grupo-Ramo (13)",
+        "stepName": "Choice",
+        "type": "choice",
+        "when": [
+          {
+            "jsonPath": "$.[?(@.rowCount \u003e 0)]",
+            "target": "Existe Grupo-Ramo (13)"
+          }
+        ]
+      }
+    ],
+    "Existe bloco objeto_auto  (4)": [
+      {
+        "id": "3b0b2a89-afad-4648-a953-a62855e4a963",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "INFO",
+          "message": "Existe bloco objeto_auto"
+        },
+        "stepName": "Existe bloco objeto_auto",
+        "type": "connector"
+      },
+      {
+        "accountLabel": "dgb-internal-object-store-account",
+        "doubleBracesAlias": "object-store-11",
+        "id": "8ddbafcb-bf23-4ac1-8464-4af92b439ff5",
+        "name": "object-store-connector",
+        "params": {
+          "failOnError": false,
+          "isolated": false,
+          "limit": "0",
+          "objectId": "{{ message.data.objeto_auto[0].municipio_risco }}",
+          "objectStore": "base-municipios-ibge",
+          "operation": "FIND",
+          "skip": "0",
+          "sort": "{}",
+          "unique": true
+        },
+        "stepName": "Find municipio_risco",
+        "type": "connector"
+      },
+      {
+        "id": "efcb0b5a-a5f0-42ee-870d-ebc191c47c3e",
+        "name": "",
+        "otherwise": "Não existe municipio_risco  (2)",
+        "stepName": "Choice",
+        "type": "choice",
+        "when": [
+          {
+            "jsonPath": "$.[?(@.rowCount \u003e 0)]",
+            "target": "Existe municipio_risco  (2)"
+          }
+        ]
+      }
+    ],
+    "Existe bloco objeto_rural  (4)": [
+      {
+        "id": "86f70b3b-fda4-4437-824b-7f204c960f2b",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "INFO",
+          "message": "Existe bloco objeto_rural"
+        },
+        "stepName": "Existe bloco objeto_rural",
+        "type": "connector"
+      },
+      {
+        "accountLabel": "dgb-internal-object-store-account",
+        "doubleBracesAlias": "object-store-10",
+        "id": "89dcfe41-25d0-4f62-82bf-ab9a420651c6",
+        "name": "object-store-connector",
+        "params": {
+          "failOnError": false,
+          "isolated": false,
+          "limit": "0",
+          "objectId": "{{ message.data.objeto_rural[0].codigo_cultura }}",
+          "objectStore": "base-temp-culturas",
+          "operation": "FIND",
+          "skip": "0",
+          "sort": "{}",
+          "unique": true
+        },
+        "stepName": "Find codigo_cultura",
+        "type": "connector"
+      },
+      {
+        "id": "a923a28c-9762-431a-8133-8daf6d1b26e0",
+        "name": "",
+        "otherwise": "Não existe Cultura  (2)",
+        "stepName": "Choice",
+        "type": "choice",
+        "when": [
+          {
+            "jsonPath": "$.[?(@.rowCount \u003e 0)]",
+            "target": "Existe Cultura  (2)"
+          }
+        ]
+      }
+    ],
+    "Existe cod_cobertura_risco (2)": [
+      {
+        "id": "5eeec259-26d4-4270-8e50-e731d40f207e",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "INFO",
+          "message": "cod_cobertura_risco validado"
+        },
+        "stepName": "Existe cod_cobertura_risco",
+        "type": "connector"
+      }
+    ],
+    "Existe municipio_risco  (2)": [
+      {
+        "id": "215a59cb-d6e1-4a3c-8a24-c89751874686",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "INFO",
+          "message": "municipio_risco validado"
+        },
+        "stepName": "municipio_risco validado",
+        "type": "connector"
+      }
+    ],
+    "Existem erros  (2)": [
+      {
+        "id": "0d5a98c0-d315-4a4f-b8bd-c7393b6de6c0",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "WARN",
+          "message": "Existem erros de validações adicionais"
+        },
+        "stepName": "Existem erros",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "session-management-16",
+        "fields": [
+          "errors"
+        ],
+        "id": "0c045396-b442-4847-9905-bd95b8e5d1c4",
+        "name": "",
+        "operation": "PUT",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Put errors",
+        "type": "session-management"
+      }
+    ],
+    "Houveram erros de validação (2)": [
+      {
+        "id": "e0176571-ba43-4f03-91f1-4d911c7a429d",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "INFO",
+          "message": "Houveram erros de validação"
+        },
+        "stepName": "Houveram erros de validação",
+        "type": "connector"
+      },
+      {
+        "id": "5e1e567e-12dc-41ea-ba2a-3013ac73d143",
+        "name": "throw-error-connector",
+        "params": {
+          "customError": "{\n  \"errors\": {{ message.errors }}\n}",
+          "customErrorEnabled": true
+        },
+        "stepName": "Throw Error",
+        "type": "connector"
+      }
+    ],
+    "Houveram erros na validação (2)": [
+      {
+        "id": "c3454a58-4170-424d-9cd4-bf2f5b1f34cb",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "INFO",
+          "message": "Houveram erros na validação {{ message.$ }}"
+        },
+        "stepName": "Houveram erros na validação",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "json-generator-4",
+        "id": "6ea521b3-1fa1-4730-96ce-256177576375",
+        "name": "json-generator-connector",
+        "params": {
+          "failOnError": false,
+          "json": "{{ message.$ }}"
+        },
+        "stepName": "Response",
+        "type": "connector"
+      }
+    ],
+    "Não existe Cultura  (2)": [
+      {
+        "id": "aee901fc-ab1e-4e0a-885d-735037e4428b",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "WARN",
+          "message": "Não existe Cultura {{ message.$ }}"
+        },
+        "stepName": "Não existe Cultura",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "session-management-34",
+        "fields": [
+          "errors",
+          "data"
+        ],
+        "id": "0c1f4105-a0f4-4b33-938f-383a96dec4a7",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Get errors, data",
+        "type": "session-management"
+      },
+      {
+        "doubleBracesAlias": "jolt-v2-6",
+        "id": "a73bf0bc-f787-4e9e-b394-f469515d08a4",
+        "name": "jolt-connector-v2",
+        "params": {
+          "exprReference": false,
+          "failOnError": false,
+          "joltExpr": "[\n  {\n    \"operation\": \"modify-default-beta\",\n    \"spec\": {\n      \"errors\": [],\n      \"erro\": {\n        \"bloco\": \"documento.objeto_rural\",\n        \"campo\": \"codigo_cultura\",\n        \"valor\": \"@(2,data.objeto_rural[0].codigo_cultura)\",\n        \"erros\": [\n          {\n            \"codigo\": \"ESRO0012\",\n            \"mensagem\": \"Campo 'codigo_cultura' com valor inválido.\"\n          }\n        ]\n      }\n    }\n  },\n  {\n    \"operation\": \"shift\",\n    \"spec\": {\n      \"errors\": \"\u0026\",\n      \"erro\": \"errors.[]\"\n    }\n  },\n  {\n    \"operation\": \"cardinality\",\n    \"spec\": {\n      \"errors\": {\n        \"*\": {\n          \"erros\": \"MANY\"\n        }\n      }\n    }\n  }\n]"
+        },
+        "stepName": "Default errors \u0026Push",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "session-management-35",
+        "fields": [
+          "errors"
+        ],
+        "id": "d05dbb25-cae0-4cea-840a-7f4422c6ab1a",
+        "name": "",
+        "operation": "PUT",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Put errors",
+        "type": "session-management"
+      }
+    ],
+    "Não existe Grupo-Ramo (13)": [
+      {
+        "id": "d683de27-6404-47ae-85d9-aca9e5c7a2ce",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "WARN",
+          "message": "Não existe Grupo-Ramo {{ message.$ }}"
+        },
+        "stepName": "Não existe Grupo-Ramo",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "session-management-29",
+        "fields": [
+          "errors",
+          "data"
+        ],
+        "id": "c82e7803-326d-4b2f-a177-78b4daaa28f3",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Get errors, data",
+        "type": "session-management"
+      },
+      {
+        "doubleBracesAlias": "jolt-v2-5",
+        "id": "94a23130-c541-413d-967d-f33cf498ecea",
+        "name": "jolt-connector-v2",
+        "params": {
+          "exprReference": false,
+          "failOnError": false,
+          "joltExpr": "[\n  {\n    \"operation\": \"modify-default-beta\",\n    \"spec\": {\n      \"errors\": [],\n      \"erro\": {\n        \"bloco\": \"documento.exterior\",\n        \"campo\": \"grupo_ramo\",\n        \"valor\": \"@(2,data.exterior[0].grupo_ramo)\",\n        \"erros\": [\n          {\n            \"codigo\": \"ESRO0012\",\n            \"mensagem\": \"Campo 'grupo_ramo' com valor inválido.\"\n          }\n        ]\n      }\n    }\n  },\n  {\n    \"operation\": \"shift\",\n    \"spec\": {\n      \"errors\": \"\u0026\",\n      \"erro\": \"errors.[]\"\n    }\n  },\n  {\n    \"operation\": \"cardinality\",\n    \"spec\": {\n      \"errors\": {\n        \"*\": {\n          \"erros\": \"MANY\"\n        }\n      }\n    }\n  }\n]"
+        },
+        "stepName": "Default errors \u0026Push",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "session-management-30",
+        "fields": [
+          "errors"
+        ],
+        "id": "f47ecd85-929c-41ea-bbc6-720909042185",
+        "name": "",
+        "operation": "PUT",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Put errors",
+        "type": "session-management"
+      }
+    ],
+    "Não existe Grupo-Ramo (14)": [
+      {
+        "id": "b6e5aeb7-1ad1-4f7a-bddf-752951136bae",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "WARN",
+          "message": "Não existe Grupo-Ramo {{ message.$ }}"
+        },
+        "stepName": "Não existe Grupo-Ramo",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "session-management-6",
+        "fields": [
+          "errors",
+          "data"
+        ],
+        "id": "ca0c228a-e5ee-4f13-90d6-ea5b1326d224",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Get errors, data",
+        "type": "session-management"
+      },
+      {
+        "doubleBracesAlias": "jolt-v2-4",
+        "id": "9c6f83e9-8ce5-43a4-ae46-ef6fc7a467ce",
+        "name": "jolt-connector-v2",
+        "params": {
+          "exprReference": false,
+          "failOnError": false,
+          "joltExpr": "[\n  {\n    \"operation\": \"modify-default-beta\",\n    \"spec\": {\n      \"errors\": [],\n      \"erro\": {\n        \"bloco\": \"documento.cobertura_risco_seguro\",\n        \"campo\": \"grupo_ramo\",\n        \"valor\": \"@(2,data.cobertura_risco_seguro[0].grupo_ramo)\",\n        \"erros\": [\n          {\n            \"codigo\": \"ESRO0012\",\n            \"mensagem\": \"Campo 'grupo_ramo' com valor inválido.\"\n          }\n        ]\n      }\n    }\n  },\n  {\n    \"operation\": \"shift\",\n    \"spec\": {\n      \"errors\": \"\u0026\",\n      \"erro\": \"errors.[]\"\n    }\n  },\n  {\n    \"operation\": \"cardinality\",\n    \"spec\": {\n      \"errors\": {\n        \"*\": {\n          \"erros\": \"MANY\"\n        }\n      }\n    }\n  }\n]"
+        },
+        "stepName": "Default errors \u0026Push",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "session-management-19",
+        "fields": [
+          "errors"
+        ],
+        "id": "a6f79013-c863-4eea-a4cc-d5f781947e41",
+        "name": "",
+        "operation": "PUT",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Put errors",
+        "type": "session-management"
+      }
+    ],
+    "Não existe bloco cobertura_risco_seguro (13)": [
+      {
+        "id": "38618de6-757e-4919-8ba4-55c80dd00f2c",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "INFO",
+          "message": "Não existe bloco cobertura_risco_seguro"
+        },
+        "stepName": "Não existe bloco cobertura_risco_seguro",
+        "type": "connector"
+      }
+    ],
+    "Não existe bloco cobertura_risco_seguro (14)": [
+      {
+        "id": "9fd7b6a6-8994-4b83-a2d6-24ac0fa0a79b",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "INFO",
+          "message": "Não existe bloco cobertura_risco_seguro"
+        },
+        "stepName": "Não existe bloco cobertura_risco_seguro",
+        "type": "connector"
+      }
+    ],
+    "Não existe bloco cobertura_risco_seguro (15)": [
+      {
+        "id": "86545ce1-4835-4d57-b104-aa1589dafa8f",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "INFO",
+          "message": "Não existe bloco exterior"
+        },
+        "stepName": "Não existe bloco exterior",
+        "type": "connector"
+      }
+    ],
+    "Não existe bloco objeto_auto  (4)": [
+      {
+        "id": "fee13d43-8e8d-4613-93fd-458fcafff624",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "INFO",
+          "message": "Não existe bloco objeto_auto"
+        },
+        "stepName": "Não existe bloco objeto_auto",
+        "type": "connector"
+      }
+    ],
+    "Não existe bloco objeto_rural  (4)": [
+      {
+        "id": "5634d06e-257a-43b6-aa41-280856e7ec0a",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "INFO",
+          "message": "Não existe bloco objeto_rural"
+        },
+        "stepName": "Não existe bloco objeto_rural",
+        "type": "connector"
+      }
+    ],
+    "Não existe cod_cobertura_risco (2)": [
+      {
+        "id": "7eeaaae1-d800-4cf5-960e-255c5900546a",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "WARN",
+          "message": "Não existe cod_cobertura_risco {{ message.$ }}"
+        },
+        "stepName": "Não existe cod_cobertura_risco",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "session-management-46",
+        "fields": [
+          "errors",
+          "data"
+        ],
+        "id": "006607b1-8bbf-4851-b82e-3992a3e81abe",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Get errors, data",
+        "type": "session-management"
+      },
+      {
+        "doubleBracesAlias": "jolt-v2-11",
+        "id": "d379f01b-f355-4168-bf91-eb52689a325d",
+        "name": "jolt-connector-v2",
+        "params": {
+          "exprReference": false,
+          "failOnError": false,
+          "joltExpr": "[\n  {\n    \"operation\": \"modify-default-beta\",\n    \"spec\": {\n      \"errors\": [],\n      \"erro\": {\n        \"bloco\": \"documento.cobertura_risco_seguro\",\n        \"campo\": \"grupo_ramo\",\n        \"valor\": \"@(2,data.cobertura_risco_seguro[0].cod_cobertura_risco)\",\n        \"erros\": [\n          {\n            \"codigo\": \"ESRO0012\",\n            \"mensagem\": \"Campo 'cod_cobertura_risco' com valor inválido.\"\n          }\n        ]\n      }\n    }\n  },\n  {\n    \"operation\": \"shift\",\n    \"spec\": {\n      \"errors\": \"\u0026\",\n      \"erro\": \"errors.[]\"\n    }\n  },\n  {\n    \"operation\": \"cardinality\",\n    \"spec\": {\n      \"errors\": {\n        \"*\": {\n          \"erros\": \"MANY\"\n        }\n      }\n    }\n  }\n]"
+        },
+        "stepName": "Default errors \u0026Push",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "session-management-47",
+        "fields": [
+          "errors"
+        ],
+        "id": "7d41c09f-ac5a-4456-8823-7bdd5821a465",
+        "name": "",
+        "operation": "PUT",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Put errors",
+        "type": "session-management"
+      }
+    ],
+    "Não existe municipio_risco  (2)": [
+      {
+        "id": "3de3d78b-c247-4eac-bf1d-09c33e3930e3",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "WARN",
+          "message": "Não existe municipio_risco {{ message.$ }}"
+        },
+        "stepName": "Não existe municipio_risco",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "session-management-27",
+        "fields": [
+          "errors",
+          "data"
+        ],
+        "id": "1074cbcb-7292-47d3-9fbb-66b2d37564cf",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Get errors, data",
+        "type": "session-management"
+      },
+      {
+        "doubleBracesAlias": "jolt-v2-9",
+        "id": "88f10962-e0c4-4a27-807e-38fe6bb24f88",
+        "name": "jolt-connector-v2",
+        "params": {
+          "exprReference": false,
+          "failOnError": false,
+          "joltExpr": "[\n  {\n    \"operation\": \"modify-default-beta\",\n    \"spec\": {\n      \"errors\": [],\n      \"erro\": {\n        \"bloco\": \"documento.objeto_auto\",\n        \"campo\": \"municipio_risco\",\n        \"valor\": \"@(2,data.objeto_auto[0].municipio_risco)\",\n        \"erros\": [\n          {\n            \"codigo\": \"ESRO0012\",\n            \"mensagem\": \"Campo 'municipio_risco' com valor inválido.\"\n          }\n        ]\n      }\n    }\n  },\n  {\n    \"operation\": \"shift\",\n    \"spec\": {\n      \"errors\": \"\u0026\",\n      \"erro\": \"errors.[]\"\n    }\n  },\n  {\n    \"operation\": \"cardinality\",\n    \"spec\": {\n      \"errors\": {\n        \"*\": {\n          \"erros\": \"MANY\"\n        }\n      }\n    }\n  }\n]"
+        },
+        "stepName": "Default errors \u0026Push",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "session-management-38",
+        "fields": [
+          "errors"
+        ],
+        "id": "a0cf124e-c7e4-435e-b344-3d4fcaee5618",
+        "name": "",
+        "operation": "PUT",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Put errors",
+        "type": "session-management"
+      }
+    ],
+    "Não houveram erros de validação (2)": [
+      {
+        "id": "fb96c6a9-7c1c-4ba6-91e3-8069e9e1a780",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "INFO",
+          "message": "Não houveram erros de validação"
+        },
+        "stepName": "Não houveram erros de validação",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "session-management-4",
+        "fields": [
+          "file",
+          "data"
+        ],
+        "id": "d9d196a1-f8f6-4806-a162-3c916bdb6a2e",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Get data, file",
+        "type": "session-management"
+      },
+      {
+        "doubleBracesAlias": "jslt-3",
+        "id": "4d0d840b-32ac-45c6-855c-0af7ae74f553",
+        "name": "jslt-connector",
+        "params": {
+          "failOnError": false,
+          "jsltExpr": "let now_dt = format-time(now(), \"yyyy-MM-dd'T'HH:mm:ss'Z'\")\n{ \n  \"data\": {\n    \"uuid\": uuid(),\n\t\"anotacao\": if(.data.retificacao_registro == true) \"Retificação\" else \"Criação\",\n\t\"layout\": \"v3\",\n\t\"codigo_registradora\": \"{{global.cnpj-nuclea}}\",\n\t\"data_registro\": $now_dt,\n\t\"data_alteracao\": if(.data.retificacao_registro == true) $now_dt else null,\n    *: .\n  },\n  *: .\n}",
+          "payload": "{{ message.$ }}",
+          "rawMode": false
+        },
+        "stepName": "Adiciona campos registradora",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "session-management-41",
+        "fields": [
+          "data"
+        ],
+        "id": "ffebd077-4050-4918-a9ed-2f213b0d9f35",
+        "name": "",
+        "operation": "PUT",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Put data",
+        "type": "session-management"
+      },
+      {
+        "doubleBracesAlias": "session-management-8",
+        "fields": [
+          "file",
+          "data"
+        ],
+        "id": "2bee49c1-a966-49b4-97ba-d8a286ebbccb",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Get data, file",
+        "type": "session-management"
+      },
+      {
+        "doubleBracesAlias": "json-generator-2",
+        "id": "5e2f15ee-8ee0-4084-aabf-8c51c244c8b6",
+        "name": "json-generator-connector",
+        "params": {
+          "failOnError": false,
+          "json": "{\n  \"success\": true\n}"
+        },
+        "stepName": "Success",
+        "type": "connector"
+      }
+    ],
+    "RowCount == 0 e Retificação (2)": [
+      {
+        "id": "780a1963-0d01-42b4-a9f4-7d1187be8884",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "WARN",
+          "message": "RowCount == 0 e Retificação {{ message.$ }}"
+        },
+        "stepName": "RowCount == 0 e Retificação",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "session-management-43",
+        "fields": [
+          "errors"
+        ],
+        "id": "97d60fca-7907-40d5-a1fe-c5cbf814f2fd",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Get errors",
+        "type": "session-management"
+      },
+      {
+        "doubleBracesAlias": "jolt-v2-10",
+        "id": "29c04777-e5a1-4a8f-8969-67a97cf9c7d2",
+        "name": "jolt-connector-v2",
+        "params": {
+          "exprReference": false,
+          "failOnError": false,
+          "joltExpr": "[\n  {\n    \"operation\": \"default\",\n    \"spec\": {\n      \"errors\": [],\n      \"erro\": {\n        \"bloco\": \"documento\",\n        \"campo\": \"documento\",\n        \"valor\": \"\",\n        \"erros\": [\n          {\n            \"codigo\": \"ESRO0009\",\n            \"mensagem\": \"Registro não existe na base - Não há retificação à ser feita.\"\n          }\n        ]\n      }\n    }\n  },\n  {\n    \"operation\": \"shift\",\n    \"spec\": {\n      \"errors\": \"\u0026\",\n      \"erro\": \"errors.[]\"\n    }\n  },\n  {\n    \"operation\": \"cardinality\",\n    \"spec\": {\n      \"errors\": {\n        \"*\": {\n          \"erros\": \"MANY\"\n        }\n      }\n    }\n  }\n]"
+        },
+        "stepName": "Default errors \u0026Push",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "session-management-44",
+        "fields": [
+          "errors"
+        ],
+        "id": "8c6e95da-c1f8-4749-b6e1-8ee732392c0f",
+        "name": "",
+        "operation": "PUT",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Put errors",
+        "type": "session-management"
+      }
+    ],
+    "RowCount \u003e 0 (2)": [
+      {
+        "id": "9d9c53de-baf7-458f-b9a5-4f85debd18e4",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "INFO",
+          "message": "Erro na consulta {{ message.$ }}"
+        },
+        "stepName": "Erro na consulta",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "session-management-13",
+        "fields": [
+          "errors"
+        ],
+        "id": "0f3c10f8-1819-4948-ab44-06208eaa8eae",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Get errors",
+        "type": "session-management"
+      },
+      {
+        "doubleBracesAlias": "jolt-v2-2",
+        "id": "0bf77cae-76a3-4469-a715-a0ed74cf66fa",
+        "name": "jolt-connector-v2",
+        "params": {
+          "exprReference": false,
+          "failOnError": false,
+          "joltExpr": "[\n  {\n    \"operation\": \"default\",\n    \"spec\": {\n      \"errors\": [],\n      \"erro\": {\n        \"bloco\": \"documento\",\n        \"campo\": \"documento\",\n        \"valor\": \"\",\n        \"erros\": [\n          {\n            \"codigo\": \"ESRO0010\",\n            \"mensagem\": \"Esse documento já existe\"\n          }\n        ]\n      }\n    }\n  },\n  {\n    \"operation\": \"shift\",\n    \"spec\": {\n      \"errors\": \"\u0026\",\n      \"erro\": \"errors.[]\"\n    }\n  },\n  {\n    \"operation\": \"cardinality\",\n    \"spec\": {\n      \"errors\": {\n        \"*\": {\n          \"erros\": \"MANY\"\n        }\n      }\n    }\n  }\n]"
+        },
+        "stepName": "Default errors \u0026Push",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "session-management-14",
+        "fields": [
+          "errors"
+        ],
+        "id": "072c25a8-548b-4b07-8539-f2a37f956ce5",
+        "name": "",
+        "operation": "PUT",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Put errors",
+        "type": "session-management"
+      }
+    ],
+    "Success validator  (2)": [
+      {
+        "id": "b12df559-ab37-49df-be79-276a7b99347b",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "INFO",
+          "message": "Success validator {{ message.$ }}"
+        },
+        "stepName": "Success validator",
+        "type": "connector"
+      }
+    ],
+    "Sucesso (2)": [
+      {
+        "id": "a237e9d1-4746-47dd-ba5b-8aca75b92730",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "INFO",
+          "message": "Sucesso na validação {{ message.$ }}"
+        },
+        "stepName": "Sucesso na validação",
+        "type": "connector"
+      },
+      {
+        "id": "82e82ae2-0d72-45ac-90ed-4c7fc487e803",
+        "name": "block-execution-connector",
+        "params": {
+          "onProcess": "82e82ae2-0d72-45ac-90ed-4c7fc487e803-onProcessTrack"
+        },
+        "stepName": "Insert documento",
+        "type": "connector"
+      },
+      {
+        "id": "b495de0e-d7b4-48de-9d5e-49fccef3bf0c",
+        "name": "block-execution-connector",
+        "params": {
+          "onProcess": "b495de0e-d7b4-48de-9d5e-49fccef3bf0c-onProcessTrack"
+        },
+        "stepName": "Insert documento-validados",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "json-generator-3",
+        "id": "873dcdb3-293f-461c-86db-169527c62d4a",
+        "name": "json-generator-connector",
+        "params": {
+          "failOnError": false,
+          "json": "{\n  \"success\": true,\n  \"message\": \"Item validado com sucesso\"\n}"
+        },
+        "stepName": "Response",
+        "type": "connector"
+      }
+    ],
+    "Validações adicionais - OK  (2)": [
+      {
+        "id": "7a0aac87-160e-48a7-a893-313ca8f71c5c",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "INFO",
+          "message": "Não há erros de validações adicionais"
+        },
+        "stepName": "Não há erros de validações adicionais",
+        "type": "connector"
+      }
+    ],
+    "a523f62f-4e3a-43c3-b46d-87ca04f76e84-onExceptionTrack": [
+      {
+        "id": "0458197b-2a42-4635-a4b7-1b868d242f1d",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "WARN",
+          "message": "onException - Validações {{ message.$ }}"
+        },
+        "stepName": "onException - Validações",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "jolt-v2-17",
+        "id": "0553926c-dbd4-434e-bfe9-316855b79efc",
+        "name": "jolt-connector-v2",
+        "params": {
+          "exprReference": false,
+          "failOnError": false,
+          "joltExpr": "[\n  {\n    \"operation\": \"shift\",\n    \"spec\": {\n      \"*\": \"\u0026\",\n      \"errors\": {\n        \"*\": {\n          \"bloco\": \"errors[#2].\u0026\",\n          \"campo\": \"errors[#2].\u0026\",\n          \"valor\": \"errors[#2].\u0026\",\n          \"erros\": {\n            \"*\": {\n              \"codigo\": \"errors[#4].erros[#2].\u0026\",\n              \"mensagem\": \"errors[#4].erros[#2].\u0026\"\n            }\n          }\n        }\n      }\n    }\n  }\n]\n"
+        },
+        "stepName": "Padroniza ordem dos campos",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "session-management-7",
+        "fields": [
+          "errors"
+        ],
+        "id": "73a8c03e-5d56-4360-bbc5-ec961e99f601",
+        "name": "",
+        "operation": "PUT",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Put errors",
+        "type": "session-management"
+      },
+      {
+        "doubleBracesAlias": "session-management-3",
+        "fields": [
+          "file",
+          "data",
+          "seq"
+        ],
+        "id": "20773e7b-42ca-41f9-81f9-5fc76bf52d05",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Get file, data e seq",
+        "type": "session-management"
+      },
+      {
+        "accountLabel": "dgb-internal-object-store-account",
+        "doubleBracesAlias": "object-store-5",
+        "id": "d0531d70-d429-41be-b8da-53fed0906215",
+        "name": "object-store-connector",
+        "params": {
+          "document": "{\n  $set: {\n    \"file\": {{ message.file }},\n    \"seq\": {{ message.seq }},\n    \"validation\": false,\n    \"data\": {{ message.data }},\n    \"errors\": {{ message.errors }}\n  }\n}",
+          "failOnError": false,
+          "isolated": false,
+          "objectId": "{{ CONCAT(message.file.name, \"-\", message.seq) }}",
+          "objectStore": "documento-validados",
+          "operation": "UPDATE",
+          "unique": true,
+          "upsert": true
+        },
+        "stepName": "Insert documento-validados",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "session-management-9",
+        "fields": [
+          "file",
+          "data",
+          "errors"
+        ],
+        "id": "3f9b5983-e16b-42a7-9344-4f6932f55686",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Get data, file, errors",
+        "type": "session-management"
+      },
+      {
+        "doubleBracesAlias": "json-generator-1",
+        "id": "99fa51b8-934d-406f-9cc8-a865e71c6347",
+        "name": "json-generator-connector",
+        "params": {
+          "failOnError": false,
+          "json": "{\n  \"success\": false,\n  \"errors\": {{ message.errors }}\n}"
+        },
+        "stepName": "Mock - Success false",
+        "type": "connector"
+      }
+    ],
+    "a523f62f-4e3a-43c3-b46d-87ca04f76e84-onProcessTrack": [
+      {
+        "id": "78057b24-3cf8-4fa1-8de0-47f849b2388f",
+        "name": "block-execution-connector",
+        "params": {
+          "onException": "78057b24-3cf8-4fa1-8de0-47f849b2388f-onExceptionTrack",
+          "onProcess": "78057b24-3cf8-4fa1-8de0-47f849b2388f-onProcessTrack"
+        },
+        "stepName": "Field validator",
+        "type": "connector"
+      },
+      {
+        "id": "71f699a2-82c4-4268-a2b0-0ccf85ffe704",
+        "name": "block-execution-connector",
+        "params": {
+          "onException": "71f699a2-82c4-4268-a2b0-0ccf85ffe704-onExceptionTrack",
+          "onProcess": "71f699a2-82c4-4268-a2b0-0ccf85ffe704-onProcessTrack"
+        },
+        "stepName": "Valida unicidade",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "session-management-2",
+        "fields": [
+          "file",
+          "data"
+        ],
+        "id": "b9273c4a-d860-49a4-8a95-73a14f7a2a97",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Get file, data",
+        "type": "session-management"
+      },
+      {
+        "id": "1a6be5a8-c5aa-469b-876d-0935f17736b1",
+        "name": "block-execution-connector",
+        "params": {
+          "onException": "1a6be5a8-c5aa-469b-876d-0935f17736b1-onExceptionTrack",
+          "onProcess": "1a6be5a8-c5aa-469b-876d-0935f17736b1-onProcessTrack"
+        },
+        "stepName": "Validações adicionais",
+        "type": "connector"
+      },
+      {
+        "id": "2c97e553-94f8-4056-bfb5-0494b4e7beda",
+        "name": "block-execution-connector",
+        "params": {
+          "onException": "2c97e553-94f8-4056-bfb5-0494b4e7beda-onExceptionTrack",
+          "onProcess": "2c97e553-94f8-4056-bfb5-0494b4e7beda-onProcessTrack"
+        },
+        "stepName": "Validações - Tabelas",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "session-management-39",
+        "fields": [
+          "errors"
+        ],
+        "id": "690b7a55-4cb6-4ecf-bf2a-5e867e94e170",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Get errors",
+        "type": "session-management"
+      },
+      {
+        "id": "b21a2548-aba5-4a60-b03e-c60f1510eb04",
+        "name": "",
+        "otherwise": "Não houveram erros de validação (2)",
+        "stepName": "Choice",
+        "type": "choice",
+        "when": [
+          {
+            "jsonPath": "$.[?(@.errors.length() \u003e 0)]",
+            "target": "Houveram erros de validação (2)"
+          }
+        ]
+      }
+    ],
+    "ab6542be-6186-438e-9d37-723059116866-onExceptionTrack": [
+      {
+        "id": "20d3e4c4-bcdf-4365-b88a-dddabf00ec9e",
+        "name": "throw-error-connector",
+        "params": {
+          "customError": "{{ message.$ }}",
+          "customErrorEnabled": true
+        },
+        "stepName": "Throw Error",
+        "type": "connector"
+      }
+    ],
+    "ab6542be-6186-438e-9d37-723059116866-onProcessTrack": [
+      {
+        "accountLabel": "dgb-internal-object-store-account",
+        "doubleBracesAlias": "object-store-3",
+        "id": "f1f9e4cf-7636-44bf-9106-ecbdce8b4e39",
+        "name": "object-store-connector",
+        "params": {
+          "failOnError": false,
+          "isolated": false,
+          "limit": "0",
+          "objectId": "{{ message.data.codigo_seguradora }}",
+          "objectStore": "base-temp-clientes-nuclea",
+          "operation": "FIND",
+          "skip": "0",
+          "sort": "{}",
+          "unique": true
+        },
+        "stepName": "Find base-temp-clientes-nuclea",
+        "type": "connector"
+      },
+      {
+        "id": "a99e8460-42db-401c-9bfa-af5d0fc5e27d",
+        "name": "",
+        "otherwise": "Cliente não existe na base núclea (2)",
+        "stepName": "Choice",
+        "type": "choice",
+        "when": [
+          {
+            "jsonPath": "$.[?(@.rowCount \u003e 0)]",
+            "target": "Cliente existe na base núclea (2)"
+          }
+        ]
+      }
+    ],
+    "b19ca589-153b-45f5-a318-73b637851ef6-onExceptionTrack": [
+      {
+        "id": "21642b84-1038-428f-abfc-4dee56462e83",
+        "name": "throw-error-connector",
+        "params": {
+          "customError": "{{ message.$ }}",
+          "customErrorEnabled": true
+        },
+        "stepName": "Throw Error",
+        "type": "connector"
+      }
+    ],
+    "b19ca589-153b-45f5-a318-73b637851ef6-onProcessTrack": [
+      {
+        "doubleBracesAlias": "session-management-32",
+        "fields": [
+          "file",
+          "data"
+        ],
+        "id": "2d3786a3-f6fc-46e3-af8f-bd8462015420",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Get data, file",
+        "type": "session-management"
+      },
+      {
+        "id": "e7170dde-14ad-4d46-aa22-2b1ad3e6cd1d",
+        "name": "",
+        "otherwise": "Não existe bloco cobertura_risco_seguro (15)",
+        "stepName": "Choice",
+        "type": "choice",
+        "when": [
+          {
+            "jsonPath": "$.[?(@.data.exterior \u0026\u0026 @.data.exterior.length() \u003e 0)]",
+            "target": "Existe bloco exterior  (2)"
+          }
+        ]
+      }
+    ],
+    "b495de0e-d7b4-48de-9d5e-49fccef3bf0c-onProcessTrack": [
+      {
+        "doubleBracesAlias": "session-management-40",
+        "fields": [
+          "file",
+          "data",
+          "seq"
+        ],
+        "id": "fd9662b3-c587-4014-8dc3-4b5461eb9592",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Get file, data e seq",
+        "type": "session-management"
+      },
+      {
+        "accountLabel": "dgb-internal-object-store-account",
+        "doubleBracesAlias": "object-store-4",
+        "id": "23974927-51c1-40a9-8733-8e5900c3e83b",
+        "name": "object-store-connector",
+        "params": {
+          "document": "{\n  $set: {\n    \"file\": {{ message.file }},\n    \"seq\": {{ message.seq }},\n    \"validation\": true,\n    \"data\": {{ message.data }}\n  }\n}",
+          "failOnError": false,
+          "isolated": false,
+          "objectId": "{{ CONCAT(message.file.name, \"-\", message.file.client, \"-\", message.seq) }}",
+          "objectStore": "documento-validados",
+          "operation": "UPDATE",
+          "unique": true,
+          "upsert": true
+        },
+        "stepName": "Insert documento-validados",
+        "type": "connector"
+      },
+      {
+        "id": "42b3865f-d7db-42fe-9039-36d8b7af2572",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "INFO",
+          "message": "Insert documentos-validados {{ message.$ }}"
+        },
+        "stepName": "Insert documentos-validados",
+        "type": "connector"
+      }
+    ],
+    "bd05e2f3-0019-4a53-b1c3-66206f546b20-onExceptionTrack": [
+      {
+        "id": "4a5a3eeb-801e-4759-b7ce-274a79a89518",
+        "name": "throw-error-connector",
+        "params": {
+          "customError": "{{ message.$ }}",
+          "customErrorEnabled": true
+        },
+        "stepName": "Throw Error",
+        "type": "connector"
+      }
+    ],
+    "bd05e2f3-0019-4a53-b1c3-66206f546b20-onProcessTrack": [
+      {
+        "doubleBracesAlias": "session-management-24",
+        "fields": [
+          "file",
+          "data"
+        ],
+        "id": "4b79014f-9f0f-4a4c-a8d4-16bab3bea53c",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Get data, file",
+        "type": "session-management"
+      },
+      {
+        "id": "fdfa6d39-6658-4a31-a14c-00df150c6ac5",
+        "name": "",
+        "otherwise": "Não existe bloco objeto_rural  (4)",
+        "stepName": "Choice",
+        "type": "choice",
+        "when": [
+          {
+            "jsonPath": "$.[?(@.data.objeto_rural \u0026\u0026 @.data.objeto_rural.length() \u003e 0 \u0026\u0026 @.data.objeto_rural[0].municipio_rural)]",
+            "target": "Existe bloco objeto_rural  (4)"
+          }
+        ]
+      }
+    ],
+    "rowCount = 0 e não é retificação ou \u003e 0 e é retificação (2)": [
+      {
+        "id": "72c064f7-a76c-4604-ae86-8908bb176ab8",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "INFO",
+          "message": "rowCount = 0 e não é retificação ou \u003e 0 e é retificação {{ message.$ }}"
+        },
+        "stepName": "rowCount = 0 e não é retificação ou \u003e 0 e é retificação",
+        "type": "connector"
+      }
+    ],
+    "start": [
+      {
+        "doubleBracesAlias": "session-management-1",
+        "fields": [
+          "file",
+          "data",
+          "seq"
+        ],
+        "id": "37870f75-b557-4625-adef-abee2a235fa3",
+        "name": "",
+        "operation": "PUT",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Put file, data, seq",
+        "type": "session-management"
+      },
+      {
+        "id": "a523f62f-4e3a-43c3-b46d-87ca04f76e84",
+        "name": "block-execution-connector",
+        "params": {
+          "onException": "a523f62f-4e3a-43c3-b46d-87ca04f76e84-onExceptionTrack",
+          "onProcess": "a523f62f-4e3a-43c3-b46d-87ca04f76e84-onProcessTrack"
+        },
+        "stepName": "Validações",
+        "type": "connector"
+      },
+      {
+        "id": "061477b9-adb5-4b16-af57-116293faf27f",
+        "name": "",
+        "otherwise": "Houveram erros na validação (2)",
+        "stepName": "Choice",
+        "type": "choice",
+        "when": [
+          {
+            "jsonPath": "$.[?(@.success == true)]",
+            "target": "Sucesso (2)"
+          }
+        ]
+      }
+    ]
+  },
+  "folderId": "b8494ba8-cd6f-431d-8b14-2b3e2a0ffb89",
+  "hasAlert": null,
+  "id": "611bce60-1e02-4dbb-a4db-cb1d567e2428",
+  "inSpec": {},
+  "lastModified": 1771539603599,
+  "metadata": {
+    "componentsCount": 163,
+    "connectedOnFlowComponentsCount": 152,
+    "createdAt": 1771529379551,
+    "disconnectedFlowSpecs": [
+      {
+        "flowSpec": {
+          "disconnected-78057b24-3cf8-4fa1-8de0-47f849b2388f-onProcessTrack:a83eda16-86ec-4dc5-83a3-1495e4a96d65": [
+            {
+              "id": "df832ebc-0f0f-4828-9653-20513dfd411d",
+              "name": "throw-error-connector",
+              "params": {
+                "customError": "{\n  \"errors\": {{ message.errors }}\n}",
+                "customErrorEnabled": true
+              },
+              "stepName": "Throw Error",
+              "type": "connector"
+            }
+          ]
+        },
+        "parentId": "78057b24-3cf8-4fa1-8de0-47f849b2388f",
+        "type": "onProcessTrack"
+      },
+      {
+        "flowSpec": {
+          "disconnected-1a6be5a8-c5aa-469b-876d-0935f17736b1-onProcessTrack:3efbe324-fbed-4657-b8a5-71e599a6b268": [
+            {
+              "id": "8ffa1435-a2f6-4411-b30c-7b7533cbda64",
+              "name": "throw-error-connector",
+              "params": {
+                "customError": "{\n  \"errors\": {{ message.errors }}\n}",
+                "customErrorEnabled": true
+              },
+              "stepName": "Throw Error",
+              "type": "connector"
+            }
+          ]
+        },
+        "parentId": "1a6be5a8-c5aa-469b-876d-0935f17736b1",
+        "type": "onProcessTrack"
+      },
+      {
+        "flowSpec": {
+          "disconnected-ab6542be-6186-438e-9d37-723059116866-onProcessTrack:3df4acf4-c12f-41ef-ac7d-ce6ef7a1293c": [
+            {
+              "id": "855c5b10-25ab-4212-85b9-994d39128237",
+              "name": "throw-error-connector",
+              "params": {
+                "customError": "{\n  \"errors\": [{\n    \"bloco\": \"documento\",\n    \"campo\": \"codigo_seguradora\",\n    \"valor\": {{ message.data.codigo_seguradora }},\n    \"erros\": [{\n      \"codigo\": \"ESRO0006\",\n      \"mensagem\": \"Campo 'codigo_seguradora' com valor inválido (Não cadastrado na base Núclea).\"\n    }]\n  }]\n}",
+                "customErrorEnabled": true
+              },
+              "stepName": "Throw Error",
+              "type": "connector"
+            }
+          ]
+        },
+        "parentId": "ab6542be-6186-438e-9d37-723059116866",
+        "type": "onProcessTrack"
+      },
+      {
+        "flowSpec": {
+          "disconnected-8978b176-3ba4-4406-a7a3-89b7fc0c0aa2-onProcessTrack:96fb301f-6567-44ea-b22f-65ce4f59431c": [
+            {
+              "id": "17854e59-5ab3-4e4c-8072-e2e5d4db36b1",
+              "name": "throw-error-connector",
+              "params": {
+                "customError": "{\n  \"errors\": [{\n    \"bloco\": \"documento.cobertura_risco_seguro\",\n    \"campo\": \"grupo_ramo\",\n    \"valor\": {{ message.data.cobertura_risco_seguro[0].grupo_ramo }},\n    \"erros\": [{\n      \"codigo\": \"ESRO0012\",\n      \"mensagem\": \"Campo 'grupo_ramo' com valor inválido.\"\n    }]\n  }]\n}",
+                "customErrorEnabled": true
+              },
+              "stepName": "Throw Error",
+              "type": "connector"
+            }
+          ]
+        },
+        "parentId": "8978b176-3ba4-4406-a7a3-89b7fc0c0aa2",
+        "type": "onProcessTrack"
+      },
+      {
+        "flowSpec": {
+          "disconnected-b19ca589-153b-45f5-a318-73b637851ef6-onProcessTrack:aecdf4eb-e7b8-4d29-b107-3ca426668b00": [
+            {
+              "id": "ddd37ddd-3494-44df-a5e4-576e52156dcb",
+              "name": "throw-error-connector",
+              "params": {
+                "customError": "{\n  \"errors\": [{\n    \"bloco\": \"documento.exterior\",\n    \"campo\": \"grupo_ramo\",\n    \"valor\": {{ message.data.exterior[0].grupo_ramo }},\n    \"erros\": [{\n      \"codigo\": \"ESRO0012\",\n      \"mensagem\": \"Campo 'grupo_ramo' com valor inválido.\"\n    }]\n  }]\n}",
+                "customErrorEnabled": true
+              },
+              "stepName": "Throw Error",
+              "type": "connector"
+            }
+          ]
+        },
+        "parentId": "b19ca589-153b-45f5-a318-73b637851ef6",
+        "type": "onProcessTrack"
+      },
+      {
+        "flowSpec": {
+          "disconnected-2ab1a997-a422-46a7-89fa-126dd6b82d07-onProcessTrack:8d45098e-9363-4e06-b686-0c5848c41ceb": [
+            {
+              "id": "22102807-20ca-433d-b5f8-1cd53415798e",
+              "name": "throw-error-connector",
+              "params": {
+                "customError": "{\n  \"errors\": [{\n    \"bloco\": \"documento.exterior\",\n    \"campo\": \"grupo_ramo\",\n    \"valor\": {{ message.data.exterior[0].grupo_ramo }},\n    \"erros\": [{\n      \"codigo\": \"ESRO0012\",\n      \"mensagem\": \"Campo 'grupo_ramo' com valor inválido.\"\n    }]\n  }]\n}",
+                "customErrorEnabled": true
+              },
+              "stepName": "Throw Error",
+              "type": "connector"
+            }
+          ]
+        },
+        "parentId": "2ab1a997-a422-46a7-89fa-126dd6b82d07",
+        "type": "onProcessTrack"
+      },
+      {
+        "flowSpec": {
+          "disconnected-1c7fd661-0b4b-43da-a20d-44465fb60237-onProcessTrack:d9998330-9db2-4383-b48a-bec108a07b03": [
+            {
+              "id": "1e640aca-afc7-4aa5-91e4-4189833c4c84",
+              "name": "throw-error-connector",
+              "params": {
+                "customError": "{\n  \"errors\": [{\n    \"bloco\": \"documento.objeto_rural\",\n    \"campo\": \"codigo_cultura\",\n    \"valor\": {{ message.data.objeto_rural[0].codigo_cultura }},\n    \"erros\": [{\n      \"codigo\": \"ESRO0012\",\n      \"mensagem\": \"Campo 'codigo_cultura' com valor inválido.\"\n    }]\n  }]\n}",
+                "customErrorEnabled": true
+              },
+              "stepName": "Throw Error",
+              "type": "connector"
+            }
+          ]
+        },
+        "parentId": "1c7fd661-0b4b-43da-a20d-44465fb60237",
+        "type": "onProcessTrack"
+      },
+      {
+        "flowSpec": {
+          "disconnected-93659799-3bc8-44e8-a4cc-6432b18f0cc1-onProcessTrack:d9d11047-313e-428c-9b1e-03d56f943539": [
+            {
+              "id": "a792344b-0c7d-49d5-b08e-2b02e65614a0",
+              "name": "throw-error-connector",
+              "params": {
+                "customError": "{\n  \"errors\": [{\n    \"bloco\": \"documento.objeto_auto\",\n    \"campo\": \"categoria_tarifaria\",\n    \"valor\": {{ message.data.objeto_auto[0].categoria_tarifaria }},\n    \"erros\": [{\n      \"codigo\": \"ESRO0012\",\n      \"mensagem\": \"Campo 'categoria_tarifaria' com valor inválido.\"\n    }]\n  }]\n}",
+                "customErrorEnabled": true
+              },
+              "stepName": "Throw Error",
+              "type": "connector"
+            }
+          ]
+        },
+        "parentId": "93659799-3bc8-44e8-a4cc-6432b18f0cc1",
+        "type": "onProcessTrack"
+      },
+      {
+        "flowSpec": {
+          "disconnected-bd05e2f3-0019-4a53-b1c3-66206f546b20-onProcessTrack:24eff2c2-944e-47af-86fc-6ea0dcb8ee09": [
+            {
+              "doubleBracesAlias": "session-management-26",
+              "fields": [
+                "data"
+              ],
+              "id": "402603a2-589a-4f8a-a701-8048067567c5",
+              "name": "",
+              "operation": "GET",
+              "params": {},
+              "scoped": false,
+              "sessionType": "LOCAL",
+              "stepName": "Get data",
+              "type": "session-management"
+            },
+            {
+              "id": "4e8d317b-8d22-439d-97a0-46f6da15521f",
+              "name": "throw-error-connector",
+              "params": {
+                "customError": "{\n  \"errors\": [{\n    \"bloco\": \"documento.objeto_auto\",\n    \"campo\": \"municipio_rural\",\n      \"valor\": {{ message.data.objeto_rural[0].municipio_rural }},\n    \"erros\": [{\n      \"codigo\": \"ESRO0012\",\n      \"mensagem\": \"Campo 'municipio_rural' com valor inválido.\"\n    }]\n  }]\n}",
+                "customErrorEnabled": true
+              },
+              "stepName": "Throw Error",
+              "type": "connector"
+            }
+          ]
+        },
+        "parentId": "bd05e2f3-0019-4a53-b1c3-66206f546b20",
+        "type": "onProcessTrack"
+      },
+      {
+        "flowSpec": {
+          "disconnected-0f71ce78-4055-4353-ace2-1115337c7cd3-onProcessTrack:c9cc8400-de12-46a9-89a3-5cb5e512f594": [
+            {
+              "id": "d2e604b8-5c09-41cc-b320-4ba4038b43e7",
+              "name": "throw-error-connector",
+              "params": {
+                "customError": "{\n  \"errors\": [{\n    \"bloco\": \"documento.objeto_auto\",\n    \"campo\": \"municipio_risco\",\n      \"valor\": {{ message.data.objeto_auto[0].municipio_risco }},\n    \"erros\": [{\n      \"codigo\": \"ESRO0012\",\n      \"mensagem\": \"Campo 'municipio_risco' com valor inválido.\"\n    }]\n  }]\n}",
+                "customErrorEnabled": true
+              },
+              "stepName": "Throw Error",
+              "type": "connector"
+            }
+          ]
+        },
+        "parentId": "0f71ce78-4055-4353-ace2-1115337c7cd3",
+        "type": "onProcessTrack"
+      }
+    ],
+    "hasMocks": false,
+    "hasTestCases": false,
+    "isUsingApiTrigger": false,
+    "isUsingMcpServerTrigger": false,
+    "mcpServerTriggerTools": [],
+    "restApiTriggerRoutes": [],
+    "stepsDocumentations": {
+      "trigger": ""
+    },
+    "suggestedComponentsIds": [],
+    "useDisconnectedFlowSpecs": true,
+    "usedComponents": {
+      "block-execution-connector": 32767,
+      "choice": 262143,
+      "jolt-connector-v2": 1023,
+      "jslt-connector": 7,
+      "json-generator-connector": 15,
+      "log-connector": 68719476735,
+      "object-store-connector": 1023,
+      "session-management": 8796093022207,
+      "throw-error-connector": 8388607,
+      "validator-connector-v2": 1
+    }
+  },
+  "name": "srogo-reg-valida-arquivo-documento",
+  "observation": null,
+  "outSpec": {},
+  "parameterizedReplica": null,
+  "previewName": "a80b0b0a-d7b7-481d-bdab-8cf21961f08d.jpg",
+  "previewURL": null,
+  "projectId": "3336e950-3c4d-4ef2-8027-e4c0b859e664",
+  "projectName": "SRO v3 - Registradora",
+  "realm": {
+    "cluster": "digibee-production-1",
+    "companyName": "Demo",
+    "description": "Demo",
+    "extraLicensesForUsageLimit": 0,
+    "id": "d23315e7-0136-4515-a645-d9e5809d6d7e",
+    "legalRegion": "BR",
+    "licenseModel": "CONSUMPTION_BASED_MODEL",
+    "licenseTotal": 100,
+    "licenseTotalWithExtraLicenses": 100,
+    "name": "demo",
+    "oldPermissionRevocationDate": 1657827058329,
+    "oldPermissionRevoked": true
+  },
+  "scopes": null,
+  "security": false,
+  "thumbnailName": null,
+  "thumbnailURL": null,
+  "triggerCategory": "Messaging and Events",
+  "triggerSpec": {
+    "allowRedelivery": false,
+    "eventName": "srogo-reg-valida-arquivo-documento",
+    "expiration": "21564000",
+    "name": "event",
+    "timeout": "900000",
+    "type": "event"
+  },
+  "versionMajor": 1,
+  "versionMinor": 0
+}

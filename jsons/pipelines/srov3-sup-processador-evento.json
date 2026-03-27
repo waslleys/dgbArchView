@@ -1,0 +1,280 @@
+{
+  "alert": null,
+  "apiExposed": false,
+  "canvasVersion": 2,
+  "configurations": [
+    {
+      "cooldownPeriod": 60,
+      "id": "44fc3bf1-0bcc-46e5-9ac8-7588325e26b0",
+      "versionMajor": 1,
+      "versionMinor": 2
+    },
+    {
+      "cooldownPeriod": null,
+      "id": "45d4fa14-c260-41a5-9f88-61913b285dba",
+      "versionMajor": 1,
+      "versionMinor": 2
+    },
+    {
+      "cooldownPeriod": 60,
+      "id": "969372f0-d0bb-45d7-b263-a217d4c76ff7",
+      "versionMajor": 1,
+      "versionMinor": 2
+    },
+    {
+      "cooldownPeriod": null,
+      "id": "52b0643a-3467-433d-a0dd-5befb7479d5c",
+      "versionMajor": 1,
+      "versionMinor": 2
+    },
+    {
+      "cooldownPeriod": 60,
+      "id": "894f4a52-c7df-4030-9cd7-b325bee6bc7c",
+      "versionMajor": 1,
+      "versionMinor": 2
+    },
+    {
+      "cooldownPeriod": null,
+      "id": "e7a6b9ae-10d5-4fbd-b3a2-b2f20e1af160",
+      "versionMajor": 1,
+      "versionMinor": 2
+    }
+  ],
+  "counters": {
+    "capsules": 0,
+    "steps": 2,
+    "subFlows": 1
+  },
+  "dependencies": null,
+  "description": "3. Pipeline que faz o processamento individual de cada registro, como a validação do JSON. Pode ser customizada para executar mais validações.",
+  "disabled": false,
+  "draft": false,
+  "flowSpec": {
+    "3cb724e9-b828-48ee-bb3f-0e6b940bbf0c-onExceptionTrack": [
+      {
+        "__documentation__": "",
+        "accountLabel": "mysql-2",
+        "accountLabels": {},
+        "doubleBracesAlias": "atualizar-registro-2",
+        "dynamicAccountNames": {},
+        "id": "05d4348a-3514-4b32-bcdf-c9be7a46ea0a",
+        "name": "db-connector-v2",
+        "params": {
+          "accountType": "basic",
+          "batch": false,
+          "blobAsFile": false,
+          "clobAsFile": false,
+          "columnFromLabel": false,
+          "connectionProperties": "{}",
+          "connectionTestQuery": "",
+          "customDbPool": false,
+          "dbPoolByActualConsumers": false,
+          "dbPoolIdleTimeout": "600000",
+          "dbPoolMaxLifeTime": "1800000",
+          "dbPoolMinimumIdle": "10",
+          "exclusiveDbPool": false,
+          "failOnError": false,
+          "keepConnection": true,
+          "operation": "QUERY",
+          "rawSql": false,
+          "sql": "UPDATE srov3_registros\nSET\n  etapa = \"validação\",\n  validacao_data = CONVERT_TZ(NOW(6), 'SYSTEM', '-03:00'),\n  status = \"erro\",\n  validacao_json_erro = {{message.$}}\nWHERE id = {{trigger.registro_id}}",
+          "typeProperties": "[]",
+          "url": "jdbc:mysql://35.223.175.97/db-training",
+          "useDynamicAccount": false
+        },
+        "stepName": "Atualizar Registro",
+        "type": "connector"
+      },
+      {
+        "__documentation__": "",
+        "id": "f64deea9-8428-41c4-9bee-51e8e28b190a",
+        "name": "throw-error-connector",
+        "params": {
+          "customError": "{\n  \"success\": false\n}",
+          "customErrorEnabled": true
+        },
+        "stepName": "Throw Error",
+        "type": "connector"
+      }
+    ],
+    "3cb724e9-b828-48ee-bb3f-0e6b940bbf0c-onProcessTrack": [
+      {
+        "__documentation__": "",
+        "capsule": "sro-v3-validacao-leiaute-1.0",
+        "capsuleCollection": "sro-v3",
+        "capsuleCollectionVersion": 1,
+        "capsuleVersionMajor": 1,
+        "capsuleVersionMinor": 0,
+        "doubleBracesAlias": "sro-v3-validacao-leiaute-1",
+        "id": "74e9c5af-f77d-4d47-84b7-22f0d53880c9",
+        "name": "capsule-v1-demo-sro-v3-sro-v3-validacao-leiaute-1.0",
+        "params": {
+          "json": "{{message.data[0].carregamento_json}}",
+          "leiaute": "{{message.data[0].leiaute}}",
+          "leiauteEstatico": "Documento"
+        },
+        "stepName": "SRO v3 Validação Leiaute",
+        "type": "capsule"
+      },
+      {
+        "__documentation__": "",
+        "accountLabel": "mysql-2",
+        "accountLabels": {},
+        "doubleBracesAlias": "atualizar-registro-1",
+        "dynamicAccountNames": {},
+        "id": "7957c0d3-3469-42e2-90a4-327bb5a55137",
+        "name": "db-connector-v2",
+        "params": {
+          "accountType": "basic",
+          "batch": false,
+          "blobAsFile": false,
+          "charset": "UTF-8",
+          "clobAsFile": false,
+          "columnFromLabel": false,
+          "connectionProperties": "{}",
+          "connectionTestQuery": "",
+          "customDbPool": false,
+          "dbPoolByActualConsumers": false,
+          "dbPoolIdleTimeout": "600000",
+          "dbPoolMaxLifeTime": "1800000",
+          "dbPoolMinimumIdle": "10",
+          "exclusiveDbPool": false,
+          "failOnError": false,
+          "items": "{}",
+          "keepConnection": true,
+          "operation": "QUERY",
+          "rawSql": false,
+          "rollbackOnError": false,
+          "sql": "UPDATE srov3_registros\nSET\n  etapa = \"validação\",\n  validacao_data = CONVERT_TZ(NOW(6), 'SYSTEM', '-03:00')\nWHERE id = {{trigger.registro_id}}",
+          "typeProperties": "[]",
+          "url": "jdbc:mysql://35.223.175.97/db-training",
+          "useDynamicAccount": false
+        },
+        "stepName": "Atualizar Registro",
+        "type": "connector"
+      }
+    ],
+    "start": [
+      {
+        "accountLabel": "mysql-2",
+        "accountLabels": {},
+        "doubleBracesAlias": "buscar-registro-1",
+        "dynamicAccountNames": {},
+        "id": "29372317-c620-4e6b-8264-eab00c0ca2e1",
+        "name": "db-connector-v2",
+        "params": {
+          "accountType": "basic",
+          "batch": false,
+          "blobAsFile": false,
+          "clobAsFile": false,
+          "columnFromLabel": false,
+          "connectionProperties": "{}",
+          "connectionTestQuery": "",
+          "customDbPool": false,
+          "dbPoolByActualConsumers": false,
+          "dbPoolIdleTimeout": "600000",
+          "dbPoolMaxLifeTime": "1800000",
+          "dbPoolMinimumIdle": "10",
+          "exclusiveDbPool": false,
+          "failOnError": false,
+          "keepConnection": true,
+          "operation": "QUERY",
+          "rawSql": false,
+          "sql": "SELECT leiaute, carregamento_json\nFROM srov3_registros\nWHERE id = {{trigger.registro_id}}",
+          "typeProperties": "[]",
+          "url": "jdbc:mysql://35.223.175.97/db-training",
+          "useDynamicAccount": false
+        },
+        "stepName": "Buscar Registro",
+        "type": "connector"
+      },
+      {
+        "id": "3cb724e9-b828-48ee-bb3f-0e6b940bbf0c",
+        "name": "block-execution-connector",
+        "params": {
+          "onException": "3cb724e9-b828-48ee-bb3f-0e6b940bbf0c-onExceptionTrack",
+          "onProcess": "3cb724e9-b828-48ee-bb3f-0e6b940bbf0c-onProcessTrack"
+        },
+        "stepName": "Valida Leiaute",
+        "type": "connector"
+      },
+      {
+        "__documentation__": "",
+        "doubleBracesAlias": "json-generator-2",
+        "id": "233bd01b-0c74-4395-bd81-295c2c8ac183",
+        "name": "json-generator-connector",
+        "params": {
+          "failOnError": false,
+          "json": "{\n  \"success\": \"true\"\n}"
+        },
+        "stepName": "Gerar Resposta",
+        "type": "connector"
+      }
+    ]
+  },
+  "hasAlert": null,
+  "id": "15738153-c65f-4cdc-be4b-ffbcb1328de3",
+  "inSpec": {},
+  "lastModified": 1771722200987,
+  "metadata": {
+    "componentsCount": 7,
+    "connectedOnFlowComponentsCount": 7,
+    "createdAt": 1761850330664,
+    "disconnectedFlowSpecs": [],
+    "hasMocks": false,
+    "hasTestCases": false,
+    "isUsingApiTrigger": false,
+    "isUsingMcpServerTrigger": false,
+    "mcpServerTriggerTools": [],
+    "restApiTriggerRoutes": [],
+    "stepsDocumentations": {
+      "trigger": ""
+    },
+    "suggestedComponentsIds": [],
+    "useDisconnectedFlowSpecs": true,
+    "usedComponents": {
+      "block-execution-connector": 1,
+      "capsule-v1-demo-sro-v3-sro-v3-validacao-leiaute-1.0": 1,
+      "db-connector-v2": 7,
+      "json-generator-connector": 1,
+      "throw-error-connector": 1
+    }
+  },
+  "name": "srov3-sup-processador-evento",
+  "observation": null,
+  "outSpec": {},
+  "parameterizedReplica": null,
+  "previewName": "909984ac-e184-45fb-b0f6-b8acb09db32a.jpg",
+  "previewURL": null,
+  "projectId": "3444da12-f603-49a6-9cc6-dea5d7a77b38",
+  "projectName": "SROv3 - Supervisionada",
+  "realm": {
+    "cluster": "digibee-production-1",
+    "companyName": "Demo",
+    "description": "Demo",
+    "extraLicensesForUsageLimit": 0,
+    "id": "d23315e7-0136-4515-a645-d9e5809d6d7e",
+    "legalRegion": "BR",
+    "licenseModel": "CONSUMPTION_BASED_MODEL",
+    "licenseTotal": 100,
+    "licenseTotalWithExtraLicenses": 100,
+    "name": "demo",
+    "oldPermissionRevocationDate": 1657827058329,
+    "oldPermissionRevoked": true
+  },
+  "scopes": null,
+  "security": false,
+  "thumbnailName": null,
+  "thumbnailURL": null,
+  "triggerCategory": "Messaging and Events",
+  "triggerSpec": {
+    "allowRedelivery": false,
+    "eventName": "srov3-sup-processador-evento",
+    "expiration": 600000,
+    "name": "event",
+    "timeout": "60000",
+    "type": "event"
+  },
+  "versionMajor": 1,
+  "versionMinor": 2
+}

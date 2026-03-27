@@ -1,0 +1,317 @@
+{
+  "alert": null,
+  "apiExposed": false,
+  "canvasVersion": 2,
+  "configurations": [
+    {
+      "cooldownPeriod": null,
+      "id": "2220cf2a-aff6-4884-afc8-ccbf8dc052fd",
+      "versionMajor": 1,
+      "versionMinor": 0
+    },
+    {
+      "cooldownPeriod": null,
+      "id": "b48fff55-b36d-4519-a4d3-574f7c29e966",
+      "versionMajor": 1,
+      "versionMinor": 0
+    },
+    {
+      "cooldownPeriod": null,
+      "id": "c91224a0-55ce-4a93-9465-9843c77178f7",
+      "versionMajor": 1,
+      "versionMinor": 0
+    },
+    {
+      "cooldownPeriod": null,
+      "id": "8a7ab219-5cc9-4b0c-af11-ac3e6126dead",
+      "versionMajor": 1,
+      "versionMinor": 0
+    },
+    {
+      "cooldownPeriod": null,
+      "id": "98f25c28-1ab1-4c79-956d-4779ddcab99b",
+      "versionMajor": 1,
+      "versionMinor": 0
+    },
+    {
+      "cooldownPeriod": null,
+      "id": "63dd76f7-5661-430c-bfcf-438a14c11984",
+      "versionMajor": 1,
+      "versionMinor": 0
+    }
+  ],
+  "counters": {
+    "capsules": 0,
+    "steps": 2,
+    "subFlows": 1
+  },
+  "dependencies": null,
+  "description": "limpa-bases-srov3",
+  "disabled": false,
+  "draft": true,
+  "flowSpec": {
+    "f7480cb6-6573-48ec-b21c-7e4e47561103-onExceptionTrack": [
+      {
+        "id": "246317e5-ce8a-41ea-a8f2-5f6314eb48ee",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "WARN",
+          "message": "onException {{ message.$ }}"
+        },
+        "stepName": "Log",
+        "type": "connector"
+      }
+    ],
+    "f7480cb6-6573-48ec-b21c-7e4e47561103-onProcessTrack": [
+      {
+        "__documentation__": "",
+        "doubleBracesAlias": "jslt-3",
+        "id": "57da63bb-2d3a-4a76-a16d-c71ab18b1ac7",
+        "name": "jslt-connector",
+        "params": {
+          "failOnError": false,
+          "jsltExpr": "let split = split(.name, \"/\")\nlet s = size($split)\n\n{\n  \"file\": $split[ $s - 1 ],\n  \"dir\": if($s \u003e 1) join( $split[ 0 : $s - 1 ], \"/\") else \"\"\n}\n",
+          "payload": "{{ message.$ }}",
+          "rawMode": false
+        },
+        "stepName": "JSLT",
+        "type": "connector"
+      },
+      {
+        "__documentation__": "",
+        "doubleBracesAlias": "digibee-storage-9",
+        "id": "ac406f1b-b625-4e7d-a0ca-1ef03dce279d",
+        "name": "digibee-storage-connector",
+        "params": {
+          "failOnError": false,
+          "operation": "delete",
+          "pageSize": "",
+          "pageToken": "",
+          "remoteDirectory": "{{ message.dir }}",
+          "remoteFileName": "{{ message.file }}",
+          "showFileLink": false
+        },
+        "stepName": "Digibee Storage",
+        "type": "connector"
+      }
+    ],
+    "start": [
+      {
+        "__documentation__": "",
+        "doubleBracesAlias": "digibee-storage-7",
+        "id": "912e4732-615d-4c91-a4e4-47c70eb5ad60",
+        "name": "digibee-storage-connector",
+        "params": {
+          "failOnError": false,
+          "operation": "list",
+          "pageSize": "",
+          "pageToken": "",
+          "remoteDirectory": "srogo",
+          "showFileLink": false
+        },
+        "stepName": "List - /",
+        "type": "connector"
+      },
+      {
+        "id": "f7480cb6-6573-48ec-b21c-7e4e47561103",
+        "name": "for-each-connector",
+        "params": {
+          "failOnError": false,
+          "itemIdentifier": "",
+          "jsonPath": "$.content[*]",
+          "onException": "f7480cb6-6573-48ec-b21c-7e4e47561103-onExceptionTrack",
+          "onProcess": "f7480cb6-6573-48ec-b21c-7e4e47561103-onProcessTrack",
+          "parallel": false
+        },
+        "stepName": "For Each",
+        "type": "connector"
+      },
+      {
+        "accountLabel": "dgb-internal-object-store-account",
+        "doubleBracesAlias": "object-store-1",
+        "id": "b61ee5f3-e1f7-4aa6-841d-4c722d4220a0",
+        "name": "object-store-connector",
+        "params": {
+          "failOnError": false,
+          "isolated": false,
+          "objectStore": "ctrl-arq-recebidos-sro-v3",
+          "operation": "DELETE_BY_QUERY",
+          "query": "{}",
+          "unique": true
+        },
+        "stepName": "Delete ctrl-arq-recebidos-sro-v3",
+        "type": "connector"
+      },
+      {
+        "accountLabel": "dgb-internal-object-store-account",
+        "doubleBracesAlias": "object-store-4",
+        "id": "eaab49fc-51bd-48f9-9677-06a123560d27",
+        "name": "object-store-connector",
+        "params": {
+          "failOnError": false,
+          "isolated": false,
+          "objectStore": "base-temp-documentos",
+          "operation": "DELETE_BY_QUERY",
+          "query": "{}",
+          "unique": true
+        },
+        "stepName": "Delete base-temp-documentos",
+        "type": "connector"
+      },
+      {
+        "accountLabel": "dgb-internal-object-store-account",
+        "doubleBracesAlias": "object-store-5",
+        "id": "f38584e5-3679-4a3a-8bf3-0f3eb51cf886",
+        "name": "object-store-connector",
+        "params": {
+          "failOnError": false,
+          "isolated": false,
+          "objectStore": "documento-validados",
+          "operation": "DELETE_BY_QUERY",
+          "query": "{}",
+          "unique": true
+        },
+        "stepName": "Delete documento-validados",
+        "type": "connector"
+      },
+      {
+        "accountLabel": "dgb-internal-object-store-account",
+        "doubleBracesAlias": "object-store-6",
+        "id": "08016ee2-c33b-48f4-8a5a-3adecf45a653",
+        "name": "object-store-connector",
+        "params": {
+          "failOnError": false,
+          "isolated": false,
+          "objectStore": "base-temp-documentos-alteracao",
+          "operation": "DELETE_BY_QUERY",
+          "query": "{}",
+          "unique": true
+        },
+        "stepName": "Delete base-temp-documentos-alteracao",
+        "type": "connector"
+      },
+      {
+        "accountLabel": "dgb-internal-object-store-account",
+        "doubleBracesAlias": "object-store-8",
+        "id": "3503e373-31c6-4c0c-aa31-e38b42214186",
+        "name": "object-store-connector",
+        "params": {
+          "failOnError": false,
+          "isolated": false,
+          "objectStore": "doc-alteracao-validados",
+          "operation": "DELETE_BY_QUERY",
+          "query": "{}",
+          "unique": true
+        },
+        "stepName": "Delete doc-alteracao-validados",
+        "type": "connector"
+      }
+    ]
+  },
+  "folderId": "cb8ba104-f770-487a-9865-45a1b708aac5",
+  "hasAlert": null,
+  "id": "f7a38d30-1130-47aa-95b0-3c097a359dbc",
+  "inSpec": {},
+  "lastModified": 1771538864434,
+  "metadata": {
+    "componentsCount": 12,
+    "connectedOnFlowComponentsCount": 10,
+    "createdAt": 1770756705166,
+    "disconnectedFlowSpecs": [
+      {
+        "flowSpec": {
+          "disconnected-start:3c4678bc-d231-4a74-adce-a5645df997e3": [
+            {
+              "__documentation__": "",
+              "accountLabel": "dgb-internal-object-store-account",
+              "doubleBracesAlias": "object-store-3",
+              "id": "1b6d67e7-4558-4e92-ad76-b2691c2d4039",
+              "name": "object-store-connector",
+              "params": {
+                "failOnError": false,
+                "isolated": false,
+                "objectStore": "base-temp-clientes-nuclea",
+                "operation": "DELETE_BY_QUERY",
+                "query": "{}",
+                "unique": true
+              },
+              "stepName": "Find base-temp-clientes-nuclea",
+              "type": "connector"
+            }
+          ]
+        },
+        "parentId": "root",
+        "type": "root"
+      },
+      {
+        "flowSpec": {
+          "disconnected-f7480cb6-6573-48ec-b21c-7e4e47561103-onProcessTrack:5629b943-03b4-435d-87ba-66276476ab50": [
+            {
+              "doubleBracesAlias": "digibee-storage-8",
+              "id": "d1d4c65f-c1bd-4e1b-98c6-e91fb8824806",
+              "name": "digibee-storage-connector",
+              "params": {
+                "failOnError": false,
+                "operation": "list",
+                "pageSize": "",
+                "pageToken": "",
+                "remoteDirectory": "",
+                "showFileLink": false
+              },
+              "stepName": "List - /",
+              "type": "connector"
+            }
+          ]
+        },
+        "parentId": "f7480cb6-6573-48ec-b21c-7e4e47561103",
+        "type": "onProcessTrack"
+      }
+    ],
+    "hasMocks": false,
+    "hasTestCases": false,
+    "isUsingApiTrigger": false,
+    "isUsingMcpServerTrigger": false,
+    "mcpServerTriggerTools": [],
+    "restApiTriggerRoutes": [],
+    "stepsDocumentations": {},
+    "suggestedComponentsIds": [],
+    "useDisconnectedFlowSpecs": true,
+    "usedComponents": {
+      "digibee-storage-connector": 7,
+      "for-each-connector": 1,
+      "jslt-connector": 1,
+      "log-connector": 1,
+      "object-store-connector": 63
+    }
+  },
+  "name": "limpa-bases-srov3",
+  "observation": null,
+  "outSpec": {},
+  "parameterizedReplica": null,
+  "previewName": "b7c9f9ec-f3e7-4352-a0c4-23eefd14c405.jpg",
+  "previewURL": null,
+  "projectId": "3336e950-3c4d-4ef2-8027-e4c0b859e664",
+  "projectName": "SRO v3 - Registradora",
+  "realm": {
+    "cluster": "digibee-production-1",
+    "companyName": "Demo",
+    "description": "Demo",
+    "extraLicensesForUsageLimit": 0,
+    "id": "d23315e7-0136-4515-a645-d9e5809d6d7e",
+    "legalRegion": "BR",
+    "licenseModel": "CONSUMPTION_BASED_MODEL",
+    "licenseTotal": 100,
+    "licenseTotalWithExtraLicenses": 100,
+    "name": "demo",
+    "oldPermissionRevocationDate": 1657827058329,
+    "oldPermissionRevoked": true
+  },
+  "scopes": null,
+  "security": false,
+  "thumbnailName": null,
+  "thumbnailURL": null,
+  "triggerCategory": null,
+  "triggerSpec": {},
+  "versionMajor": 1,
+  "versionMinor": 0
+}

@@ -1,0 +1,238 @@
+{
+  "alert": null,
+  "apiExposed": false,
+  "canvasVersion": 2,
+  "configurations": [
+    {
+      "cooldownPeriod": 60,
+      "id": "7ad0edd4-ba69-4318-9b95-0772d3e01b48",
+      "versionMajor": 1,
+      "versionMinor": 10
+    },
+    {
+      "cooldownPeriod": null,
+      "id": "375e309d-0f10-43ca-a734-e99ca0a537ab",
+      "versionMajor": 1,
+      "versionMinor": 10
+    },
+    {
+      "cooldownPeriod": 60,
+      "id": "8d9b8ecc-7d63-49b0-af34-dff2e1c1267b",
+      "versionMajor": 1,
+      "versionMinor": 10
+    },
+    {
+      "cooldownPeriod": null,
+      "id": "bf25fc23-8a24-4d9f-bb67-19c491db6c92",
+      "versionMajor": 1,
+      "versionMinor": 10
+    },
+    {
+      "cooldownPeriod": 60,
+      "id": "0cda7825-667d-4aa5-aec7-ab4d9a957f31",
+      "versionMajor": 1,
+      "versionMinor": 10
+    },
+    {
+      "cooldownPeriod": null,
+      "id": "5987311a-3ab0-4e62-b231-fb0ee8bcbb48",
+      "versionMajor": 1,
+      "versionMinor": 10
+    }
+  ],
+  "counters": {
+    "capsules": 0,
+    "steps": 7,
+    "subFlows": 0
+  },
+  "dependencies": null,
+  "description": "0. Simula um SFTP usando o Digibee Storage",
+  "disabled": false,
+  "draft": false,
+  "flowSpec": {
+    "download": [
+      {
+        "doubleBracesAlias": "digibee-storage-2",
+        "id": "49b8b88a-26c6-4ec3-b91b-7c3f16919441",
+        "name": "digibee-storage-connector",
+        "params": {
+          "failOnError": false,
+          "fileName": "{{message.payload.queryAndPath.filename}}",
+          "operation": "download",
+          "pageSize": "",
+          "pageToken": "",
+          "remoteDirectory": "{{message.payload.queryAndPath.folder}}",
+          "remoteFileName": "{{message.payload.queryAndPath.filename}}",
+          "showFileLink": false
+        },
+        "stepName": "Download",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "json-generator-3",
+        "id": "275a685f-7a58-4da1-9d9c-b087fad586a6",
+        "name": "json-generator-connector",
+        "params": {
+          "failOnError": false,
+          "json": "{\n  \"file\": {{message.fileName}},\n  \"Content-Type\": \"application/octet-stream\"\n}"
+        },
+        "stepName": "Gera resposta",
+        "type": "connector"
+      }
+    ],
+    "error": [
+      {
+        "id": "44a5895c-a009-4509-98f9-52431b001258",
+        "name": "throw-error-connector",
+        "params": {
+          "customError": "{\"success\":false}",
+          "customErrorEnabled": true
+        },
+        "stepName": "Erro",
+        "type": "connector"
+      }
+    ],
+    "start": [
+      {
+        "doubleBracesAlias": "json-generator-1",
+        "id": "71a12025-436f-42c7-bbf9-f00c6a890991",
+        "name": "json-generator-connector",
+        "params": {
+          "failOnError": false,
+          "json": "{\"payload\": {{message.$}}}"
+        },
+        "stepName": "Formata Payload",
+        "type": "connector"
+      },
+      {
+        "id": "44b684c4-1f49-4568-b9b7-3a242cafbe16",
+        "otherwise": "error",
+        "stepName": "Metodo?",
+        "type": "choice",
+        "when": [
+          {
+            "jsonPath": "$.payload[?(@.method == 'POST')]",
+            "target": "upload"
+          },
+          {
+            "jsonPath": "$.payload[?(@.method == 'GET')]",
+            "target": "download"
+          }
+        ]
+      }
+    ],
+    "upload": [
+      {
+        "doubleBracesAlias": "digibee-storage-1",
+        "id": "d02e68d2-f8b8-4293-96f5-729a427fdf75",
+        "name": "digibee-storage-connector",
+        "params": {
+          "failOnError": false,
+          "fileName": "{{message.payload.files[0].fileName}}",
+          "operation": "upload",
+          "pageSize": "",
+          "pageToken": "",
+          "remoteDirectory": "{{message.payload.form.folder}}",
+          "remoteFileName": "{{message.payload.form.filename}}",
+          "showFileLink": false
+        },
+        "stepName": "Upload",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "json-generator-2",
+        "id": "927e0b90-79c6-421c-94e3-34873aa0694e",
+        "name": "json-generator-connector",
+        "params": {
+          "failOnError": false,
+          "json": "{\"success\":true}"
+        },
+        "stepName": "Gera resposta",
+        "type": "connector"
+      }
+    ]
+  },
+  "hasAlert": null,
+  "id": "ae397ed7-ba3f-43c0-b1b6-3f7cb4ce2779",
+  "inSpec": {},
+  "lastModified": 1771594715027,
+  "metadata": {
+    "componentsCount": 7,
+    "connectedOnFlowComponentsCount": 7,
+    "createdAt": 1762193948444,
+    "disconnectedFlowSpecs": [],
+    "hasMocks": true,
+    "hasTestCases": false,
+    "isUsingApiTrigger": false,
+    "isUsingMcpServerTrigger": false,
+    "mcpServerTriggerTools": [],
+    "restApiTriggerRoutes": [],
+    "stepsDocumentations": {
+      "trigger": ""
+    },
+    "suggestedComponentsIds": [],
+    "useDisconnectedFlowSpecs": true,
+    "usedComponents": {
+      "choice": 1,
+      "digibee-storage-connector": 3,
+      "json-generator-connector": 7,
+      "throw-error-connector": 1
+    }
+  },
+  "name": "srov3-sup-sftp",
+  "observation": null,
+  "outSpec": {},
+  "parameterizedReplica": null,
+  "previewName": "e0e3cfd3-005a-419e-9491-6678c3b7c749.jpg",
+  "previewURL": null,
+  "projectId": "3444da12-f603-49a6-9cc6-dea5d7a77b38",
+  "projectName": "SROv3 - Supervisionada",
+  "realm": {
+    "cluster": "digibee-production-1",
+    "companyName": "Demo",
+    "description": "Demo",
+    "extraLicensesForUsageLimit": 0,
+    "id": "d23315e7-0136-4515-a645-d9e5809d6d7e",
+    "legalRegion": "BR",
+    "licenseModel": "CONSUMPTION_BASED_MODEL",
+    "licenseTotal": 100,
+    "licenseTotalWithExtraLicenses": 100,
+    "name": "demo",
+    "oldPermissionRevocationDate": 1657827058329,
+    "oldPermissionRevoked": true
+  },
+  "scopes": null,
+  "security": false,
+  "thumbnailName": null,
+  "thumbnailURL": null,
+  "triggerCategory": "Web Protocols",
+  "triggerSpec": {
+    "addCors": false,
+    "advanced": false,
+    "allowRedelivery": false,
+    "bodyUpload": false,
+    "corsHeaders": "",
+    "enableRateLimit": false,
+    "external": true,
+    "formDataUpload": true,
+    "headers": "",
+    "internal": false,
+    "jwt": false,
+    "keyAuth": true,
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "mtls": false,
+    "name": "http-file",
+    "requestSizeLimit": "100",
+    "responseContentTypes": [
+      "application/json",
+      "application/octet-stream"
+    ],
+    "timeout": "300000",
+    "type": "http-file"
+  },
+  "versionMajor": 1,
+  "versionMinor": 10
+}

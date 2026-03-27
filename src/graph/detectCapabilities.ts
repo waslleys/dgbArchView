@@ -4,26 +4,6 @@ import type {
   PipelineStep,
 } from '../types/pipeline';
 
-function normalizeTriggerType(triggerType?: string): PipelineCapability | null {
-  if (!triggerType) return null;
-
-  const normalized = String(triggerType).toLowerCase();
-
-  if (normalized.includes('cron') || normalized.includes('schedule')) {
-    return 'scheduler';
-  }
-
-  if (normalized.includes('event')) {
-    return 'eventConsumer';
-  }
-
-  if (normalized.includes('api') || normalized.includes('rest')) {
-    return 'api';
-  }
-
-  return 'api';
-}
-
 function detectStepCapabilities(step: PipelineStep): PipelineCapability[] {
   const capabilities: PipelineCapability[] = [];
 
@@ -39,10 +19,7 @@ function detectStepCapabilities(step: PipelineStep): PipelineCapability[] {
     capabilities.push('dbConnector');
   }
 
-  if (
-    step?.type === 'connector' &&
-    step?.name === 'digibee-storage-connector'
-  ) {
+  if (step?.type === 'connector' && step?.name === 'digibee-storage-connector') {
     capabilities.push('storageConnector');
   }
 
@@ -51,11 +28,6 @@ function detectStepCapabilities(step: PipelineStep): PipelineCapability[] {
 
 export function detectCapabilities(pipeline: PipelineJson): PipelineCapability[] {
   const capabilities = new Set<PipelineCapability>();
-
-  const triggerCapability = normalizeTriggerType(pipeline.triggerSpec?.type);
-  if (triggerCapability) {
-    capabilities.add(triggerCapability);
-  }
 
   Object.values(pipeline.flowSpec || {}).forEach((steps) => {
     (steps || []).forEach((step) => {

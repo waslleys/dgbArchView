@@ -1,0 +1,555 @@
+{
+  "alert": null,
+  "apiExposed": false,
+  "canvasVersion": 2,
+  "configurations": [
+    {
+      "cooldownPeriod": 60,
+      "id": "be1068f6-8459-4102-99f5-a445d95d1136",
+      "versionMajor": 1,
+      "versionMinor": 0
+    },
+    {
+      "cooldownPeriod": null,
+      "id": "0782b485-5536-43b9-895e-f1d7899ecf71",
+      "versionMajor": 1,
+      "versionMinor": 0
+    },
+    {
+      "cooldownPeriod": 60,
+      "id": "03e7d9ac-0369-4417-b512-dd04721c53a0",
+      "versionMajor": 1,
+      "versionMinor": 0
+    },
+    {
+      "cooldownPeriod": null,
+      "id": "a1da5168-1684-4e53-9615-1bbe20cc0b14",
+      "versionMajor": 1,
+      "versionMinor": 0
+    },
+    {
+      "cooldownPeriod": 60,
+      "id": "d266753c-ab60-4009-9e3c-79dc1acbecbc",
+      "versionMajor": 1,
+      "versionMinor": 0
+    },
+    {
+      "cooldownPeriod": null,
+      "id": "b1387ef2-75e9-443e-8f2b-0ef3241176b6",
+      "versionMajor": 1,
+      "versionMinor": 0
+    }
+  ],
+  "counters": {
+    "capsules": 0,
+    "steps": 2,
+    "subFlows": 1
+  },
+  "dependencies": null,
+  "description": "8. Converte o .avro para .parquet e envia o arquivo para à SUSEP.\nSROGo v1.0 (evt-envia-arq-susep-sro-v3)",
+  "disabled": false,
+  "draft": false,
+  "flowSpec": {
+    "1529e639-c791-4794-9ff1-34ca7ccf18c5-onExceptionTrack": [
+      {
+        "id": "dab484b6-8926-4955-b7f8-d0936cd8726b",
+        "name": "throw-error-connector",
+        "params": {
+          "customError": "{\n  \"success\": false,\n  \"details\": {{ message.$ }}\n}",
+          "customErrorEnabled": true
+        },
+        "stepName": "Throw Error",
+        "type": "connector"
+      }
+    ],
+    "1529e639-c791-4794-9ff1-34ca7ccf18c5-onProcessTrack": [
+      {
+        "doubleBracesAlias": "session-management-1",
+        "fields": [
+          "fileName",
+          "parquetFileName"
+        ],
+        "id": "59279a34-7368-45d7-b1ec-5a6a7cfaafa5",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Get fileName e parquetFileName",
+        "type": "session-management"
+      },
+      {
+        "doubleBracesAlias": "parquet-file-writer-1",
+        "id": "6935b13b-87c7-4e65-87c7-0f924c271a69",
+        "name": "parquet-file-writer-connector",
+        "params": {
+          "avroFileName": "{{ message.fileName }}",
+          "compressionCodec": "UNCOMPRESSED",
+          "dictionaryEncoding": false,
+          "failOnError": false,
+          "fileExistsPolicy": "OVERWRITE",
+          "pageSize": 1048576,
+          "parquetFileName": "{{ message.parquetFileName }}",
+          "rowGroupSize": 134217728
+        },
+        "stepName": "Parquet File Writer",
+        "type": "connector"
+      },
+      {
+        "id": "31ffe509-2203-444e-96f4-c3ae42ad574f",
+        "name": "",
+        "otherwise": "Erro na conversão para parquet (5)",
+        "stepName": "Choice",
+        "type": "choice",
+        "when": [
+          {
+            "jsonPath": "$.[?(@.success == true)]",
+            "target": "Sucesso na conversão para parquet (5)"
+          }
+        ]
+      }
+    ],
+    "8bcff42c-f4e7-4ae8-b12d-e3be6e777fba-onExceptionTrack": [
+      {
+        "id": "6f1cb290-15e7-49b3-9037-02302cc29c59",
+        "name": "throw-error-connector",
+        "params": {
+          "customError": "{\n  \"success\": false,\n  \"details\": {{ message.$ }}\n}",
+          "customErrorEnabled": true
+        },
+        "stepName": "Throw Error",
+        "type": "connector"
+      }
+    ],
+    "8bcff42c-f4e7-4ae8-b12d-e3be6e777fba-onProcessTrack": [
+      {
+        "doubleBracesAlias": "session-management-2",
+        "fields": [
+          "fileName",
+          "file"
+        ],
+        "id": "52b20543-ebf1-4bb8-953a-e36269b9db7b",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Get fileName e file",
+        "type": "session-management"
+      },
+      {
+        "__documentation__": "",
+        "doubleBracesAlias": "digibee-storage-4",
+        "id": "2c5e257d-9bf6-491c-ad0e-135bb774efe9",
+        "name": "digibee-storage-connector",
+        "params": {
+          "failOnError": false,
+          "operation": "delete",
+          "pageSize": "",
+          "pageToken": "",
+          "remoteDirectory": "{{ CONCAT(\"srogo/clientes/\", message.file.client, \"/processando\" ) }}",
+          "remoteFileName": "{{ message.fileName }}",
+          "showFileLink": false
+        },
+        "stepName": "Delete /processando",
+        "type": "connector"
+      },
+      {
+        "id": "54289b02-498a-4b99-ba7a-fa5524f28a56",
+        "name": "",
+        "otherwise": "Erro no delete (4)",
+        "stepName": "Choice",
+        "type": "choice",
+        "when": [
+          {
+            "jsonPath": "$.[?(@.success == true)]",
+            "target": "Sucesso no delete do arquivo em processando (4)"
+          }
+        ]
+      }
+    ],
+    "Download com sucesso (4)": [
+      {
+        "id": "57e1998a-9a3b-421e-b22b-24638c072740",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "INFO",
+          "message": "Download do arquivo com sucesso {{ message.$ }}"
+        },
+        "stepName": "Download do arquivo com sucesso",
+        "type": "connector"
+      }
+    ],
+    "Erro na conversão para parquet (5)": [
+      {
+        "id": "4457fa9f-4614-4d7b-a2d0-251f72557e43",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "ERROR",
+          "message": "Erro na conversão para parquet {{ message.$ }}"
+        },
+        "stepName": "Erro na conversão para parquet",
+        "type": "connector"
+      },
+      {
+        "id": "d6ac2a6e-ad06-406b-95fe-484b3e27e70d",
+        "name": "throw-error-connector",
+        "params": {
+          "customError": "{\n  \"success\": false,\n  \"step\": \"Erro na conversão para parquet\"\n}",
+          "customErrorEnabled": true
+        },
+        "stepName": "Throw Error",
+        "type": "connector"
+      }
+    ],
+    "Erro no delete (4)": [
+      {
+        "id": "01998333-ae3a-47b5-9767-bee42f34c3df",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "ERROR",
+          "message": "Erro no delete do arquivo em /processando {{ message.$ }}"
+        },
+        "stepName": "Erro no delete do arquivo em /processando",
+        "type": "connector"
+      },
+      {
+        "id": "ce82e829-a292-4949-896d-a872ad2eeb5e",
+        "name": "throw-error-connector",
+        "params": {
+          "customError": "{\n  \"success\": false,\n  \"step\": \"Erro ao deletar o arquivo na pasta /processando, mas o arquivo já foi enviado para a SUSEP.\",\n  \"error\": {{ DEFAULT( message.error, message.$) }}\n}",
+          "customErrorEnabled": true
+        },
+        "stepName": "Throw Error",
+        "type": "connector"
+      }
+    ],
+    "Erro no download (8)": [
+      {
+        "id": "83c3f0f2-2e5b-47b0-9b80-9a2ff822c9d8",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "WARN",
+          "message": "Erro no download - Iniciar arquivo {{ message.$ }}"
+        },
+        "stepName": "Erro no download",
+        "type": "connector"
+      },
+      {
+        "id": "81167160-04c6-4231-b746-8405f642095f",
+        "name": "throw-error-connector",
+        "params": {
+          "customError": "{\n  \"success\": false,\n  \"step\": \"Erro no download do arquivo\",\n  \"error\": {{ DEFAULT( message.message, message.$) }}\n}",
+          "customErrorEnabled": true
+        },
+        "stepName": "Throw Error",
+        "type": "connector"
+      }
+    ],
+    "Erro no upload - Bucket SUSEP (5)": [
+      {
+        "id": "db38b595-2f6f-43dd-bd3c-22bc2a178055",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "ERROR",
+          "message": "Erro no upload - Bucket SUSEP {{ message.$ }}"
+        },
+        "stepName": "Erro no upload - Bucket SUSEP",
+        "type": "connector"
+      },
+      {
+        "id": "4a29518c-4aa9-4979-a53e-29596de6b59b",
+        "name": "throw-error-connector",
+        "params": {
+          "customError": "{\n  \"success\": false,\n  \"step\": \"Erro no upload - Bucket SUSEP\"\n}",
+          "customErrorEnabled": true
+        },
+        "stepName": "Throw Error",
+        "type": "connector"
+      }
+    ],
+    "Sucesso na conversão para parquet (5)": [
+      {
+        "id": "a9627657-2fca-40c3-94bd-798cd3bf03fb",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "INFO",
+          "message": "Sucesso na conversão para parquet {{ message.$ }}"
+        },
+        "stepName": "Sucesso na conversão para parquet",
+        "type": "connector"
+      }
+    ],
+    "Sucesso no delete do arquivo em processando (4)": [
+      {
+        "id": "769ebf7e-6a51-4de7-8b55-6b74ed4d886c",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "INFO",
+          "message": "Sucesso no delete do arquivo em /processando {{ message.$ }}"
+        },
+        "stepName": "Sucesso no delete do arquivo em processando",
+        "type": "connector"
+      }
+    ],
+    "Sucesso no upload - Bucket SUSEP (5)": [
+      {
+        "id": "fe694283-3e5b-4c51-8e1a-ac1f31998636",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "INFO",
+          "message": "Sucesso no upload - Bucket SUSEP {{ message.$ }}"
+        },
+        "stepName": "Sucesso no upload - Bucket SUSEP",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "session-management-5",
+        "fields": [
+          "urlGenerated"
+        ],
+        "id": "c593d017-8a5a-4a01-a6cb-c6944d5de86b",
+        "name": "",
+        "operation": "PUT",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Put urlGenerated",
+        "type": "session-management"
+      },
+      {
+        "id": "8bcff42c-f4e7-4ae8-b12d-e3be6e777fba",
+        "name": "block-execution-connector",
+        "params": {
+          "onException": "8bcff42c-f4e7-4ae8-b12d-e3be6e777fba-onExceptionTrack",
+          "onProcess": "8bcff42c-f4e7-4ae8-b12d-e3be6e777fba-onProcessTrack"
+        },
+        "stepName": "Delete /processando",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "session-management-6",
+        "fields": [
+          "urlGenerated"
+        ],
+        "id": "3e546e00-1de0-4a58-ab61-4dc0b2e15dd4",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Get urlGenerated",
+        "type": "session-management"
+      },
+      {
+        "doubleBracesAlias": "json-generator-3",
+        "id": "6648660f-9dfd-492d-b01a-e57a72acdf4a",
+        "name": "json-generator-connector",
+        "params": {
+          "failOnError": false,
+          "json": "{\n  \"success\": true,\n  \"message\": \"O arquivo foi finalizado e entregue ao bucket da SUSEP!\",\n  \"details\": {{ message.urlGenerated }}\n}"
+        },
+        "stepName": "Segue",
+        "type": "connector"
+      }
+    ],
+    "a4289055-5cfc-47ad-b628-019ce77979c9-onExceptionTrack": [
+      {
+        "id": "0bc30ab9-d26b-4edf-bfae-3d3b36fd8ed3",
+        "name": "throw-error-connector",
+        "params": {
+          "customError": "{\n  \"success\": false,\n  \"details\": {{ message.$ }}\n}",
+          "customErrorEnabled": true
+        },
+        "stepName": "Throw Error",
+        "type": "connector"
+      }
+    ],
+    "a4289055-5cfc-47ad-b628-019ce77979c9-onProcessTrack": [
+      {
+        "__documentation__": "",
+        "doubleBracesAlias": "digibee-storage-3",
+        "id": "f40d203c-138b-4e9b-88aa-12d3feb28412",
+        "name": "digibee-storage-connector",
+        "params": {
+          "failOnError": false,
+          "fileName": "{{ message.fileName }}",
+          "operation": "download",
+          "pageSize": "",
+          "pageToken": "",
+          "remoteDirectory": "{{ CONCAT(\"srogo/clientes/\", message.file.client, \"/processando\") }}",
+          "remoteFileName": "{{ message.fileName }}",
+          "showFileLink": false
+        },
+        "stepName": "Download",
+        "type": "connector"
+      },
+      {
+        "id": "dec7e759-560b-4e7b-a9cb-149965596f63",
+        "name": "",
+        "otherwise": "Erro no download (8)",
+        "stepName": "Choice",
+        "type": "choice",
+        "when": [
+          {
+            "jsonPath": "$.[?(@.success == true)]",
+            "target": "Download com sucesso (4)"
+          }
+        ]
+      }
+    ],
+    "start": [
+      {
+        "doubleBracesAlias": "session-management-3",
+        "fields": [
+          "file",
+          "fileName",
+          "parquetFileName"
+        ],
+        "id": "cd1e4c27-202d-4e60-9f53-ffe8d7e0d8a6",
+        "name": "",
+        "operation": "PUT",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Put file, fileName data, parquetFileName",
+        "type": "session-management"
+      },
+      {
+        "id": "a4289055-5cfc-47ad-b628-019ce77979c9",
+        "name": "block-execution-connector",
+        "params": {
+          "onException": "a4289055-5cfc-47ad-b628-019ce77979c9-onExceptionTrack",
+          "onProcess": "a4289055-5cfc-47ad-b628-019ce77979c9-onProcessTrack"
+        },
+        "stepName": "Download arquivo",
+        "type": "connector"
+      },
+      {
+        "id": "1529e639-c791-4794-9ff1-34ca7ccf18c5",
+        "name": "block-execution-connector",
+        "params": {
+          "onException": "1529e639-c791-4794-9ff1-34ca7ccf18c5-onExceptionTrack",
+          "onProcess": "1529e639-c791-4794-9ff1-34ca7ccf18c5-onProcessTrack"
+        },
+        "stepName": "Transforma em parquet",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "session-management-7",
+        "fields": [
+          "file"
+        ],
+        "id": "f69208f1-d833-4e6f-bc21-87975b88da7c",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Get file",
+        "type": "session-management"
+      },
+      {
+        "__documentation__": "",
+        "doubleBracesAlias": "digibee-storage-5",
+        "id": "d5cbb21f-5147-44be-98a7-7f365e531f02",
+        "name": "digibee-storage-connector",
+        "params": {
+          "expirationMillis": "86400000",
+          "failOnError": false,
+          "fileName": "{{ message.fileName }}",
+          "operation": "upload",
+          "pageSize": "",
+          "pageToken": "",
+          "remoteDirectory": "{{ CONCAT(\"srogo/bucket-susep/\", message.file.client) }}",
+          "remoteFileName": "{{ message.fileName }}",
+          "showFileLink": true
+        },
+        "stepName": "Upload bucket SUSEP",
+        "type": "connector"
+      },
+      {
+        "id": "5b484281-d06b-41d8-a6e7-a82cfbc58ea6",
+        "name": "",
+        "otherwise": "Erro no upload - Bucket SUSEP (5)",
+        "stepName": "Choice",
+        "type": "choice",
+        "when": [
+          {
+            "jsonPath": "$.[?(@.success == true)]",
+            "target": "Sucesso no upload - Bucket SUSEP (5)"
+          }
+        ]
+      }
+    ]
+  },
+  "folderId": "4c0bcf92-e7f1-4539-8667-c17df92e894a",
+  "hasAlert": null,
+  "id": "077ed6b9-5025-4c22-8a4f-8736ad66ba6f",
+  "inSpec": {},
+  "lastModified": 1771539054919,
+  "metadata": {
+    "componentsCount": 33,
+    "connectedOnFlowComponentsCount": 33,
+    "createdAt": 1771536057090,
+    "disconnectedFlowSpecs": [],
+    "hasMocks": false,
+    "hasTestCases": false,
+    "isUsingApiTrigger": false,
+    "isUsingMcpServerTrigger": false,
+    "mcpServerTriggerTools": [],
+    "restApiTriggerRoutes": [],
+    "stepsDocumentations": {
+      "trigger": ""
+    },
+    "suggestedComponentsIds": [],
+    "useDisconnectedFlowSpecs": true,
+    "usedComponents": {
+      "block-execution-connector": 7,
+      "choice": 15,
+      "digibee-storage-connector": 7,
+      "json-generator-connector": 1,
+      "log-connector": 255,
+      "parquet-file-writer-connector": 1,
+      "session-management": 63,
+      "throw-error-connector": 127
+    }
+  },
+  "name": "srogo-reg-envia-arquivo-susep",
+  "observation": null,
+  "outSpec": {},
+  "parameterizedReplica": null,
+  "previewName": "3ecb6433-727a-4b3f-9139-853adb098712.jpg",
+  "previewURL": null,
+  "projectId": "3336e950-3c4d-4ef2-8027-e4c0b859e664",
+  "projectName": "SRO v3 - Registradora",
+  "realm": {
+    "cluster": "digibee-production-1",
+    "companyName": "Demo",
+    "description": "Demo",
+    "extraLicensesForUsageLimit": 0,
+    "id": "d23315e7-0136-4515-a645-d9e5809d6d7e",
+    "legalRegion": "BR",
+    "licenseModel": "CONSUMPTION_BASED_MODEL",
+    "licenseTotal": 100,
+    "licenseTotalWithExtraLicenses": 100,
+    "name": "demo",
+    "oldPermissionRevocationDate": 1657827058329,
+    "oldPermissionRevoked": true
+  },
+  "scopes": null,
+  "security": false,
+  "thumbnailName": null,
+  "thumbnailURL": null,
+  "triggerCategory": "Messaging and Events",
+  "triggerSpec": {
+    "allowRedelivery": false,
+    "eventName": "srogo-reg-envia-arquivo-susep",
+    "expiration": "21564000",
+    "name": "event",
+    "timeout": "900000",
+    "type": "event"
+  },
+  "versionMajor": 1,
+  "versionMinor": 0
+}

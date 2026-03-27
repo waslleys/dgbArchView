@@ -1,0 +1,805 @@
+{
+  "alert": null,
+  "apiExposed": false,
+  "canvasVersion": 2,
+  "configurations": [
+    {
+      "cooldownPeriod": 60,
+      "id": "b73d3f46-3c9d-4bbb-b47e-0ebfff228c6f",
+      "versionMajor": 1,
+      "versionMinor": 11
+    },
+    {
+      "cooldownPeriod": null,
+      "id": "95ab6fa2-1d49-411d-9217-4bb48df22b23",
+      "versionMajor": 1,
+      "versionMinor": 11
+    },
+    {
+      "cooldownPeriod": 60,
+      "id": "fca725a8-8a86-4b5b-9615-16e70f8ec70f",
+      "versionMajor": 1,
+      "versionMinor": 11
+    },
+    {
+      "cooldownPeriod": null,
+      "id": "5e659003-38b1-4343-b58c-ed51c5a6fff0",
+      "versionMajor": 1,
+      "versionMinor": 11
+    },
+    {
+      "cooldownPeriod": 60,
+      "id": "c3a93776-f4aa-498e-b785-c122a01667a6",
+      "versionMajor": 1,
+      "versionMinor": 11
+    },
+    {
+      "cooldownPeriod": null,
+      "id": "f29eceae-d2c8-4a0a-bad0-a8ae404d68fe",
+      "versionMajor": 1,
+      "versionMinor": 11
+    }
+  ],
+  "counters": {
+    "capsules": 0,
+    "steps": 2,
+    "subFlows": 1
+  },
+  "dependencies": null,
+  "description": "4. Pipeline que executa pegando todos os lotes que ja tiveram os registros processados e envia para a Registradora.",
+  "disabled": false,
+  "draft": false,
+  "flowSpec": {
+    "015fa39f-04c3-4311-ac76-dab969e5f9de-onProcessTrack": [
+      {
+        "doubleBracesAlias": "buscar-dados-sessao-6",
+        "fields": [
+          "payload",
+          "envio_sequencial"
+        ],
+        "id": "2310eb97-ae16-41ac-9886-52aacd4e3185",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": true,
+        "sessionType": "LOCAL",
+        "stepName": "Buscar Dados Sessão",
+        "type": "session-management"
+      },
+      {
+        "accountLabel": "mysql-2",
+        "accountLabels": {},
+        "doubleBracesAlias": "atualizar-lote-1",
+        "dynamicAccountNames": {},
+        "id": "a0a2b631-28ba-4b79-b608-5858b92e9a79",
+        "name": "db-connector-v2",
+        "params": {
+          "accountType": "basic",
+          "batch": false,
+          "blobAsFile": false,
+          "clobAsFile": false,
+          "columnFromLabel": false,
+          "connectionProperties": "{}",
+          "connectionTestQuery": "",
+          "customDbPool": false,
+          "dbPoolByActualConsumers": false,
+          "dbPoolIdleTimeout": "600000",
+          "dbPoolMaxLifeTime": "1800000",
+          "dbPoolMinimumIdle": "10",
+          "exclusiveDbPool": false,
+          "failOnError": false,
+          "keepConnection": true,
+          "operation": "QUERY",
+          "rawSql": false,
+          "sql": "UPDATE srov3_lotes\nSET \n  etapa = \"envio\",\n  envio_data = CONVERT_TZ(NOW(6), 'SYSTEM', '-03:00'),\n  envio_sequencial = {{message.envio_sequencial}},\n  envio_filename = {{message.filename}}\nWHERE id = {{message.payload.id}};",
+          "typeProperties": "[]",
+          "url": "jdbc:mysql://35.223.175.97/db-training",
+          "useDynamicAccount": false
+        },
+        "stepName": "Atualizar Lote",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "buscar-dados-sessao-7",
+        "fields": [
+          "payload"
+        ],
+        "id": "6ff5b6d8-7c74-4fc9-b9fa-b42f662e4045",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": true,
+        "sessionType": "LOCAL",
+        "stepName": "Buscar Dados Sessão",
+        "type": "session-management"
+      },
+      {
+        "accountLabel": "mysql-2",
+        "accountLabels": {},
+        "doubleBracesAlias": "atualizar-registros-1",
+        "dynamicAccountNames": {},
+        "id": "d429d779-8efe-4df3-a968-4c6f7f7d102b",
+        "name": "db-connector-v2",
+        "params": {
+          "accountType": "basic",
+          "batch": false,
+          "blobAsFile": false,
+          "charset": "UTF-8",
+          "clobAsFile": false,
+          "columnFromLabel": false,
+          "connectionProperties": "{}",
+          "connectionTestQuery": "",
+          "customDbPool": false,
+          "dbPoolByActualConsumers": false,
+          "dbPoolIdleTimeout": "600000",
+          "dbPoolMaxLifeTime": "1800000",
+          "dbPoolMinimumIdle": "10",
+          "exclusiveDbPool": false,
+          "failOnError": false,
+          "items": "{}",
+          "keepConnection": true,
+          "operation": "QUERY",
+          "rawSql": false,
+          "rollbackOnError": false,
+          "sql": "UPDATE srov3_registros\nSET \n  etapa = \"envio\",\n  envio_data = CONVERT_TZ(NOW(6), 'SYSTEM', '-03:00')\nWHERE  \n  lote_id = {{message.payload.id}} AND\n  etapa = \"validação\" AND\n  status = \"processando\";",
+          "typeProperties": "[]",
+          "url": "jdbc:mysql://35.223.175.97/db-training",
+          "useDynamicAccount": false
+        },
+        "stepName": "Atualizar Registros",
+        "type": "connector"
+      }
+    ],
+    "19d43fa6-2902-40bf-8787-44a222c14631-onProcessTrack": [
+      {
+        "doubleBracesAlias": "buscar-dados-sessao-5",
+        "fields": [
+          "payload"
+        ],
+        "id": "54e5b4a0-e9e1-44b4-b0e5-b5cbf745466b",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": true,
+        "sessionType": "LOCAL",
+        "stepName": "Buscar Dados Sessão",
+        "type": "session-management"
+      },
+      {
+        "doubleBracesAlias": "jolt-v2-2",
+        "id": "15133403-f9ae-4239-98c3-dd9767aef9ef",
+        "name": "jolt-connector-v2",
+        "params": {
+          "exprReference": false,
+          "failOnError": false,
+          "joltExpr": "[\n  {\n    \"operation\": \"shift\",\n    \"spec\": {\n      \"payload\": {\n        \"registros\": {\n          \"*\": {\n            \"carregamento_json\": \"@(3,leiaute)[]\"\n          }\n        }\n      }\n    }\n  }\n]"
+        },
+        "stepName": "Criar JSON",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "formatar-mensagem-1",
+        "id": "974c1b05-2998-4a17-8685-96b92a5c54d2",
+        "name": "json-generator-connector",
+        "params": {
+          "failOnError": false,
+          "json": "{\"registros\": {{message.$}}}"
+        },
+        "stepName": "Formatar Mensagem",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "salvar-dados-sessao-2",
+        "fields": [
+          "registros"
+        ],
+        "id": "57d2c845-224c-47a0-a9b3-c5180d682680",
+        "name": "",
+        "operation": "PUT",
+        "params": {},
+        "scoped": true,
+        "sessionType": "LOCAL",
+        "stepName": "Salvar Dados Sessão",
+        "type": "session-management"
+      }
+    ],
+    "24e41d54-8df1-4a51-a52a-9a8d32d6df37-onProcessTrack": [
+      {
+        "doubleBracesAlias": "formatar-payload-inicial-1",
+        "id": "46f8d4e5-5b54-4941-9346-6355fc9221c9",
+        "name": "json-generator-connector",
+        "params": {
+          "failOnError": false,
+          "json": "{\"payload\": {{message.$}}}"
+        },
+        "stepName": "Formatar Payload Inicial",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "salvar-dados-sessao-3",
+        "fields": [
+          "payload"
+        ],
+        "id": "46d5d5ef-db51-4f1e-9641-e3f92409b445",
+        "name": "",
+        "operation": "PUT",
+        "params": {},
+        "scoped": true,
+        "sessionType": "LOCAL",
+        "stepName": "Salvar Dados Sessão",
+        "type": "session-management"
+      }
+    ],
+    "638434b9-fdf2-47ce-ba6b-99b5a08e8218-onProcessTrack": [
+      {
+        "doubleBracesAlias": "buscar-dados-sessao-3",
+        "fields": [
+          "payload"
+        ],
+        "id": "37a92d0e-7aba-48b8-866e-520861c5407a",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": true,
+        "sessionType": "LOCAL",
+        "stepName": "Buscar Dados Sessão",
+        "type": "session-management"
+      },
+      {
+        "id": "e1a70057-6022-4662-a186-048d3350e3b7",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "ERROR",
+          "message": "Lote {{message.payload.id}} contem apenas registros com erro. "
+        },
+        "stepName": "Loga Erro",
+        "type": "connector"
+      },
+      {
+        "accountLabel": "mysql-2",
+        "accountLabels": {},
+        "doubleBracesAlias": "atualizar-lote-2",
+        "dynamicAccountNames": {},
+        "id": "750accce-8138-41a0-8b03-e9b2ae9b92e1",
+        "name": "db-connector-v2",
+        "params": {
+          "accountType": "basic",
+          "batch": false,
+          "blobAsFile": false,
+          "clobAsFile": false,
+          "columnFromLabel": false,
+          "connectionProperties": "{}",
+          "connectionTestQuery": "",
+          "customDbPool": false,
+          "dbPoolByActualConsumers": false,
+          "dbPoolIdleTimeout": "600000",
+          "dbPoolMaxLifeTime": "1800000",
+          "dbPoolMinimumIdle": "10",
+          "exclusiveDbPool": false,
+          "failOnError": false,
+          "keepConnection": true,
+          "operation": "QUERY",
+          "rawSql": false,
+          "sql": "UPDATE srov3_lotes\nSET \n  status = \"erro\"\nWHERE id = {{message.payload.id}};",
+          "typeProperties": "[]",
+          "url": "jdbc:mysql://35.223.175.97/db-training",
+          "useDynamicAccount": false
+        },
+        "stepName": "Atualizar Lote",
+        "type": "connector"
+      }
+    ],
+    "7b16a115-3b27-42ba-a7ae-726d8d879aa9-onExceptionTrack": [
+      {
+        "id": "4750a4e0-57c3-48f0-9308-f4edf796f4d0",
+        "name": "throw-error-connector",
+        "params": {
+          "customErrorEnabled": false,
+          "errorCode": 500,
+          "errorMessage": "Error occurred."
+        },
+        "stepName": "Throw Error",
+        "type": "connector"
+      }
+    ],
+    "7b16a115-3b27-42ba-a7ae-726d8d879aa9-onProcessTrack": [
+      {
+        "id": "24e41d54-8df1-4a51-a52a-9a8d32d6df37",
+        "name": "block-execution-connector",
+        "params": {
+          "onProcess": "24e41d54-8df1-4a51-a52a-9a8d32d6df37-onProcessTrack"
+        },
+        "stepName": "Formatar Payload",
+        "type": "connector"
+      },
+      {
+        "id": "bc1020a4-65cd-40a2-a9c6-e98e37c092a6",
+        "name": "assert-connector-v2",
+        "params": {
+          "condition": "{{NOT(EQUALTO(message.payload.total_erro, message.payload.total_registros))}}",
+          "errorCode": "500",
+          "errorMessage": "Lote contem apenas registros com erro.",
+          "failOnError": false,
+          "internalErrorMessage": "Lote contem apenas registros com erro."
+        },
+        "stepName": "Valida se Lote contem apenas registros com erro",
+        "type": "connector"
+      },
+      {
+        "id": "620d6a47-1b4c-4d4f-8784-595e091f0828",
+        "name": "",
+        "otherwise": "nao (2)",
+        "stepName": "Erro?",
+        "type": "choice",
+        "when": [
+          {
+            "jsonPath": "$.[?(@.success == false)]",
+            "target": "sim (2)"
+          }
+        ]
+      }
+    ],
+    "b311e2c1-da1f-467f-b60c-5eba0553ff28-onProcessTrack": [
+      {
+        "doubleBracesAlias": "buscar-dados-sessao-2",
+        "fields": [
+          "payload",
+          "registros",
+          "envio_sequencial"
+        ],
+        "id": "2b1a0c9f-0132-4bc6-bbf1-ff800b7ea914",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": true,
+        "sessionType": "LOCAL",
+        "stepName": "Buscar Dados Sessão",
+        "type": "session-management"
+      },
+      {
+        "accountLabels": {
+          "Conta": "wls-account-dgb-apikey"
+        },
+        "capsule": "sro-v3-envio-registradora-2.0",
+        "capsuleCollection": "sro-v3",
+        "capsuleCollectionVersion": 1,
+        "capsuleVersionMajor": 2,
+        "capsuleVersionMinor": 0,
+        "doubleBracesAlias": "sro-v3-envio-registradora-1",
+        "id": "3c28671d-f082-43ec-86ed-8b77ff3331ea",
+        "name": "capsule-v1-demo-sro-v3-sro-v3-envio-registradora-2.0",
+        "params": {
+          "codigo_seguradora": "{{global.srogo-sup-codigo-seguradora}}",
+          "destino": "SFTP",
+          "json": "{{message.registros}}",
+          "leiaute": "{{IF(EQUALTO(TOINT(RANDOMNUMBERS(1, 5)), TOINT(1)), \"outro\", message.payload.leiaute)}}",
+          "pasta_destino": "{{global.srogo-sup-sftp-pasta-destino}}",
+          "registradora": "{{global.srogo-sup-nome-registradora}}",
+          "sequencial": "{{message.envio_sequencial}}"
+        },
+        "stepName": "SRO v3 Envio Registradora",
+        "type": "capsule"
+      },
+      {
+        "id": "967dea99-e834-4e3f-985d-391d640e3567",
+        "name": "assert-connector-v2",
+        "params": {
+          "condition": "{{ EQUALTO( message.success, true ) }}",
+          "errorCode": "500",
+          "errorMessage": "Erro de envio de arquivo",
+          "failOnError": true,
+          "internalErrorMessage": "Erro de envio de arquivo"
+        },
+        "stepName": "Verifica Envio Arquivo",
+        "type": "connector"
+      },
+      {
+        "__documentation__": "",
+        "doubleBracesAlias": "digibee-storage-1",
+        "id": "31020948-7ded-4e0d-beb1-38587660fe35",
+        "name": "digibee-storage-connector",
+        "params": {
+          "failOnError": false,
+          "fileName": "{{message.filename}}",
+          "operation": "upload",
+          "pageSize": "",
+          "pageToken": "",
+          "remoteDirectory": "{{global.srogo-sup-sftp-pasta-destino}}",
+          "remoteFileName": "{{message.filename}}",
+          "showFileLink": false
+        },
+        "stepName": "Simula SFTP",
+        "type": "connector"
+      }
+    ],
+    "e9494ba4-2d22-44d6-9d47-b2db391ab5e8-onProcessTrack": [
+      {
+        "doubleBracesAlias": "busca-dados-sessao-5",
+        "fields": [
+          "payload"
+        ],
+        "id": "12a3aacb-1ba0-4193-b1ae-dad187869aa9",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": true,
+        "sessionType": "LOCAL",
+        "stepName": "Busca Dados Sessão",
+        "type": "session-management"
+      },
+      {
+        "accountLabel": "mysql-2",
+        "accountLabels": {},
+        "doubleBracesAlias": "buscar-registros-finalizado-2",
+        "dynamicAccountNames": {},
+        "id": "2dbfdb00-a3a3-4726-bd8e-15e0fb7091e7",
+        "name": "db-connector-v2",
+        "params": {
+          "accountType": "basic",
+          "batch": false,
+          "blobAsFile": false,
+          "clobAsFile": false,
+          "columnFromLabel": false,
+          "connectionProperties": "{}",
+          "connectionTestQuery": "",
+          "customDbPool": false,
+          "dbPoolByActualConsumers": false,
+          "dbPoolIdleTimeout": "600000",
+          "dbPoolMaxLifeTime": "1800000",
+          "dbPoolMinimumIdle": "10",
+          "exclusiveDbPool": false,
+          "failOnError": false,
+          "keepConnection": true,
+          "operation": "QUERY",
+          "rawSql": false,
+          "sql": "SELECT carregamento_json\nFROM srov3_registros\nWHERE lote_id = {{message.payload.id}};",
+          "typeProperties": "[]",
+          "url": "jdbc:mysql://35.223.175.97/db-training",
+          "useDynamicAccount": false
+        },
+        "stepName": "Buscar Registros Finalizados",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "json-str-to-json-2",
+        "id": "fe6032ed-7ee3-4262-a159-4253e0428ee1",
+        "jsonFieldPath": "data.json",
+        "name": "",
+        "params": {},
+        "preserveOriginal": false,
+        "stepName": "JSON String to JSON Transformer",
+        "type": "json-string-to-json-transformer"
+      },
+      {
+        "doubleBracesAlias": "buscar-dados-sessao-4",
+        "fields": [
+          "payload"
+        ],
+        "id": "f5ac90e8-799a-42a8-8582-ac0545a1226c",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": true,
+        "sessionType": "LOCAL",
+        "stepName": "Buscar Dados Sessão",
+        "type": "session-management"
+      },
+      {
+        "doubleBracesAlias": "formatar-payload-final-2",
+        "id": "cb03bc0e-f825-4882-81ed-b794581a76e7",
+        "name": "jolt-connector-v2",
+        "params": {
+          "exprReference": false,
+          "failOnError": true,
+          "joltExpr": "[\n  {\n    \"operation\": \"shift\",\n    \"spec\": {\n      \"payload\": \"payload\",\n      \"data\": {\n        \"*\": \"payload.registros[]\"\n      }\n    }\n  }\n]"
+        },
+        "stepName": "Formatar Payload Final",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "salvar-dados-sessao-6",
+        "fields": [
+          "payload"
+        ],
+        "id": "98ad9321-fe84-43f8-8ffe-3df1d9ba8848",
+        "name": "",
+        "operation": "PUT",
+        "params": {},
+        "scoped": true,
+        "sessionType": "LOCAL",
+        "stepName": "Salvar Dados Sessão",
+        "type": "session-management"
+      }
+    ],
+    "fea148f3-5a94-4044-91c9-3d0ca7706456-onProcessTrack": [
+      {
+        "doubleBracesAlias": "buscar-dados-sessao-1",
+        "fields": [
+          "payload"
+        ],
+        "id": "dc1c093d-9176-4274-a8f9-85982a21ab8d",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": true,
+        "sessionType": "LOCAL",
+        "stepName": "Buscar Dados Sessão",
+        "type": "session-management"
+      },
+      {
+        "accountLabel": "mysql-2",
+        "accountLabels": {},
+        "doubleBracesAlias": "buscar-sequencial-lote-1",
+        "dynamicAccountNames": {},
+        "id": "1dfe0b24-0bd0-4725-afd7-17282b10b510",
+        "name": "db-connector-v2",
+        "params": {
+          "accountType": "basic",
+          "batch": false,
+          "blobAsFile": false,
+          "clobAsFile": false,
+          "columnFromLabel": false,
+          "connectionProperties": "{}",
+          "connectionTestQuery": "",
+          "customDbPool": false,
+          "dbPoolByActualConsumers": false,
+          "dbPoolIdleTimeout": "600000",
+          "dbPoolMaxLifeTime": "1800000",
+          "dbPoolMinimumIdle": "10",
+          "exclusiveDbPool": false,
+          "failOnError": false,
+          "keepConnection": true,
+          "operation": "QUERY",
+          "rawSql": false,
+          "sql": "SELECT \n  COALESCE(MAX(envio_sequencial) + 1, 1) AS envio_sequencial\nFROM srov3_lotes\nWHERE leiaute = {{message.payload.leiaute}}\n  AND envio_data \u003e= DATE_FORMAT(CONVERT_TZ(NOW(), 'SYSTEM', '-03:00'), '%Y-%m-%d 00:00:00.000000')\n  AND envio_data \u003c= DATE_FORMAT(CONVERT_TZ(NOW(), 'SYSTEM', '-03:00'), '%Y-%m-%d 23:59:59.999999');\n\n",
+          "typeProperties": "[]",
+          "url": "jdbc:mysql://35.223.175.97/db-training",
+          "useDynamicAccount": false
+        },
+        "stepName": "Buscar Proximo Sequencial Lotes",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "formatar-mensagem-3",
+        "id": "1fb711b5-13bc-40cf-a6e0-3cd6773a26c5",
+        "name": "json-generator-connector",
+        "params": {
+          "failOnError": false,
+          "json": "{{message.data[0]}}"
+        },
+        "stepName": "Formatar Mensagem",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "salvar-dados-sessao-1",
+        "fields": [
+          "envio_sequencial"
+        ],
+        "id": "5add8406-f2f4-4bca-bd76-907175d4ad5d",
+        "name": "",
+        "operation": "PUT",
+        "params": {},
+        "scoped": true,
+        "sessionType": "LOCAL",
+        "stepName": "Salvar Dados Sessão",
+        "type": "session-management"
+      }
+    ],
+    "nao (2)": [
+      {
+        "id": "e9494ba4-2d22-44d6-9d47-b2db391ab5e8",
+        "name": "block-execution-connector",
+        "params": {
+          "onProcess": "e9494ba4-2d22-44d6-9d47-b2db391ab5e8-onProcessTrack"
+        },
+        "stepName": "Formatar Payload",
+        "type": "connector"
+      },
+      {
+        "id": "fea148f3-5a94-4044-91c9-3d0ca7706456",
+        "name": "block-execution-connector",
+        "params": {
+          "onProcess": "fea148f3-5a94-4044-91c9-3d0ca7706456-onProcessTrack"
+        },
+        "stepName": "Buscar Sequencial",
+        "type": "connector"
+      },
+      {
+        "id": "19d43fa6-2902-40bf-8787-44a222c14631",
+        "name": "block-execution-connector",
+        "params": {
+          "onProcess": "19d43fa6-2902-40bf-8787-44a222c14631-onProcessTrack"
+        },
+        "stepName": "Formatar Lista Registros",
+        "type": "connector"
+      },
+      {
+        "id": "b311e2c1-da1f-467f-b60c-5eba0553ff28",
+        "name": "block-execution-connector",
+        "params": {
+          "onProcess": "b311e2c1-da1f-467f-b60c-5eba0553ff28-onProcessTrack"
+        },
+        "stepName": "Enviar Arquivo",
+        "type": "connector"
+      },
+      {
+        "id": "015fa39f-04c3-4311-ac76-dab969e5f9de",
+        "name": "block-execution-connector",
+        "params": {
+          "onProcess": "015fa39f-04c3-4311-ac76-dab969e5f9de-onProcessTrack"
+        },
+        "stepName": "Atualizar Lote e Registros",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "json-generator-1",
+        "id": "574cd569-6a64-40d1-994d-78313d2980b0",
+        "name": "json-generator-connector",
+        "params": {
+          "failOnError": false,
+          "json": "{\"success\":true}"
+        },
+        "stepName": "Gerar Resposta",
+        "type": "connector"
+      }
+    ],
+    "sim (2)": [
+      {
+        "id": "638434b9-fdf2-47ce-ba6b-99b5a08e8218",
+        "name": "block-execution-connector",
+        "params": {
+          "onProcess": "638434b9-fdf2-47ce-ba6b-99b5a08e8218-onProcessTrack"
+        },
+        "stepName": "Atualizar Lote com erro",
+        "type": "connector"
+      },
+      {
+        "id": "cdd00ce7-bb06-4b97-bff7-9c5c4b9a3de6",
+        "name": "throw-error-connector",
+        "params": {
+          "customError": "{\"success\":false}",
+          "customErrorEnabled": true
+        },
+        "stepName": "Throw Error",
+        "type": "connector"
+      }
+    ],
+    "start": [
+      {
+        "accountLabel": "mysql-2",
+        "accountLabels": {},
+        "doubleBracesAlias": "buscar-lotes-finalizados-1",
+        "dynamicAccountNames": {},
+        "id": "0c184aa6-8537-4bb9-bdf8-1098be0b030d",
+        "name": "db-connector-v2",
+        "params": {
+          "accountType": "basic",
+          "batch": false,
+          "blobAsFile": false,
+          "charset": "UTF-8",
+          "clobAsFile": false,
+          "columnFromLabel": false,
+          "connectionProperties": "{}",
+          "connectionTestQuery": "",
+          "customDbPool": false,
+          "dbPoolByActualConsumers": false,
+          "dbPoolIdleTimeout": "600000",
+          "dbPoolMaxLifeTime": "1800000",
+          "dbPoolMinimumIdle": "10",
+          "exclusiveDbPool": false,
+          "failOnError": false,
+          "items": "{}",
+          "keepConnection": true,
+          "operation": "QUERY",
+          "rawSql": false,
+          "rollbackOnError": false,
+          "sql": "SELECT l.id, l.leiaute, l.total_registros, SUM(CASE WHEN r.status = 'erro' THEN 1 ELSE 0 END) AS total_erro\nFROM srov3_lotes l\nJOIN srov3_registros r\n  ON r.lote_id = l.id\nWHERE l.etapa = 'validação'\n  AND r.etapa = 'validação'\n  AND l.status = \"processando\"\nGROUP BY l.id, l.leiaute, l.total_registros\nHAVING \n  COUNT(*) = l.total_registros\n  AND SUM(CASE WHEN r.validacao_data is null THEN 1 ELSE 0 END) = 0;",
+          "typeProperties": "[]",
+          "url": "jdbc:mysql://35.223.175.97/db-training",
+          "useDynamicAccount": false
+        },
+        "stepName": "Buscar Lotes Finalizados",
+        "type": "connector"
+      },
+      {
+        "id": "7b16a115-3b27-42ba-a7ae-726d8d879aa9",
+        "name": "for-each-connector",
+        "params": {
+          "failOnError": false,
+          "itemIdentifier": "id",
+          "jsonPath": "$.data",
+          "onException": "7b16a115-3b27-42ba-a7ae-726d8d879aa9-onExceptionTrack",
+          "onProcess": "7b16a115-3b27-42ba-a7ae-726d8d879aa9-onProcessTrack",
+          "parallel": false
+        },
+        "stepName": "Processar Lotes",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "json-generator-2",
+        "id": "d6bba5fd-9677-4291-bdeb-c4180e3317d1",
+        "name": "json-generator-connector",
+        "params": {
+          "failOnError": false,
+          "json": "{\n  \"success\": true,\n  \"lotes\": {{JSONPATH(step.buscar-lotes-finalizados-1, \"$.data[*].id\")}}\n}"
+        },
+        "stepName": "Gerar Resposta",
+        "type": "connector"
+      }
+    ]
+  },
+  "hasAlert": null,
+  "id": "446e03d2-94ea-4ba0-a5c7-878bb8d281dd",
+  "inSpec": {},
+  "lastModified": 1771721303438,
+  "metadata": {
+    "componentsCount": 42,
+    "connectedOnFlowComponentsCount": 42,
+    "createdAt": 1761851087039,
+    "disconnectedFlowSpecs": [],
+    "hasMocks": false,
+    "hasTestCases": false,
+    "isUsingApiTrigger": false,
+    "isUsingMcpServerTrigger": false,
+    "mcpServerTriggerTools": [],
+    "restApiTriggerRoutes": [],
+    "stepsDocumentations": {
+      "trigger": ""
+    },
+    "suggestedComponentsIds": [],
+    "useDisconnectedFlowSpecs": true,
+    "usedComponents": {
+      "assert-connector-v2": 3,
+      "block-execution-connector": 127,
+      "capsule-v1-demo-sro-v3-sro-v3-envio-registradora-2.0": 1,
+      "choice": 1,
+      "db-connector-v2": 63,
+      "digibee-storage-connector": 1,
+      "for-each-connector": 1,
+      "jolt-connector-v2": 3,
+      "json-generator-connector": 31,
+      "json-string-to-json-transformer": 1,
+      "log-connector": 1,
+      "session-management": 4095,
+      "throw-error-connector": 3
+    }
+  },
+  "name": "srov3-sup-enviar-registradora",
+  "observation": null,
+  "outSpec": {},
+  "parameterizedReplica": null,
+  "previewName": "071c9382-0a3d-4fba-b167-45db7959c20a.jpg",
+  "previewURL": null,
+  "projectId": "3444da12-f603-49a6-9cc6-dea5d7a77b38",
+  "projectName": "SROv3 - Supervisionada",
+  "realm": {
+    "cluster": "digibee-production-1",
+    "companyName": "Demo",
+    "description": "Demo",
+    "extraLicensesForUsageLimit": 0,
+    "id": "d23315e7-0136-4515-a645-d9e5809d6d7e",
+    "legalRegion": "BR",
+    "licenseModel": "CONSUMPTION_BASED_MODEL",
+    "licenseTotal": 100,
+    "licenseTotalWithExtraLicenses": 100,
+    "name": "demo",
+    "oldPermissionRevocationDate": 1657827058329,
+    "oldPermissionRevoked": true
+  },
+  "scopes": null,
+  "security": false,
+  "thumbnailName": null,
+  "thumbnailURL": null,
+  "triggerCategory": "Scheduling",
+  "triggerSpec": {
+    "allowRedelivery": false,
+    "concurrentScheduling": false,
+    "cronExpression": "0 */1 * ? * *",
+    "name": "5min-scheduler",
+    "retries": 0,
+    "timeout": "900000",
+    "type": "scheduler"
+  },
+  "versionMajor": 1,
+  "versionMinor": 11
+}

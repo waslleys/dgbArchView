@@ -16,6 +16,7 @@ export type TriggerSpec = {
 export type PipelineJson = {
   name?: string;
   description?: string;
+  projectName?: string;
   triggerSpec?: TriggerSpec;
   flowSpec: {
     [trackName: string]: PipelineStep[];
@@ -35,10 +36,7 @@ export type DeploymentJson = {
 };
 
 export type PipelineCapability =
-  | 'api'
-  | 'scheduler'
   | 'eventPublisher'
-  | 'eventConsumer'
   | 'dbConnector'
   | 'storageConnector'
   | 'capsule';
@@ -52,10 +50,20 @@ export type PipelineDeploymentView = {
 
 export type PipelineNodeData = {
   pipeline: string;
+  projectName?: string;
+  label?: string;
   description?: string;
   triggerType?: string;
   triggerEvent?: string;
   capabilities: PipelineCapability[];
   publishedEvents: string[];
   deployments?: PipelineDeploymentView[];
+  dimmed?: boolean;
+  selected?: boolean;
+  incomingConnections?: number;
+  outgoingConnections?: number;
+};
+
+export type GroupNodeData = {
+  label: string;
 };

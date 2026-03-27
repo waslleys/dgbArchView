@@ -1,0 +1,1314 @@
+{
+  "alert": null,
+  "apiExposed": false,
+  "canvasVersion": 2,
+  "configurations": [
+    {
+      "cooldownPeriod": 60,
+      "id": "6dce5933-1839-4aa4-be2d-2432d19a067e",
+      "versionMajor": 1,
+      "versionMinor": 3
+    },
+    {
+      "cooldownPeriod": null,
+      "id": "acde677d-d024-4900-ad05-e5e168488ade",
+      "versionMajor": 1,
+      "versionMinor": 3
+    },
+    {
+      "cooldownPeriod": 60,
+      "id": "59dfb58f-d383-4eba-9e61-3383b6e0d4d1",
+      "versionMajor": 1,
+      "versionMinor": 3
+    },
+    {
+      "cooldownPeriod": null,
+      "id": "6ad35dc9-051c-47e6-8134-2ee04785451e",
+      "versionMajor": 1,
+      "versionMinor": 3
+    },
+    {
+      "cooldownPeriod": 60,
+      "id": "9b665d0d-575e-42ca-a924-54abd58d25c9",
+      "versionMajor": 1,
+      "versionMinor": 3
+    },
+    {
+      "cooldownPeriod": null,
+      "id": "ff8452d0-ce75-4856-abea-658bb6abec4f",
+      "versionMajor": 1,
+      "versionMinor": 3
+    }
+  ],
+  "counters": {
+    "capsules": 1,
+    "steps": 4,
+    "subFlows": 1
+  },
+  "dependencies": null,
+  "description": "1. Busca arquivos para serem processados. \nSROGo = v1.1 (sch-list-arq-xxxxx-sro-v3)",
+  "disabled": false,
+  "draft": false,
+  "flowSpec": {
+    "4bb4d74e-9955-422e-a87c-2cf91523bdc0-onExceptionTrack": [
+      {
+        "id": "481cc5fb-65e4-4bc6-b4ba-1dcbdb16999b",
+        "name": "throw-error-connector",
+        "params": {
+          "customError": "{{ message.$ }}",
+          "customErrorEnabled": true
+        },
+        "stepName": "Throw Error",
+        "type": "connector"
+      }
+    ],
+    "4bb4d74e-9955-422e-a87c-2cf91523bdc0-onProcessTrack": [
+      {
+        "accountLabel": "dgb-internal-object-store-account",
+        "doubleBracesAlias": "object-store-2",
+        "id": "d7bed746-32c7-490c-81e9-0fd48aee21e0",
+        "name": "object-store-connector",
+        "params": {
+          "failOnError": false,
+          "isolated": false,
+          "limit": "0",
+          "objectId": "{{ message.file.name }}",
+          "objectStore": "ctrl-arq-recebidos-sro-v3",
+          "operation": "FIND",
+          "skip": "0",
+          "sort": "{}",
+          "unique": true
+        },
+        "stepName": "Find ctrl-arq-recebidos-sro-v3",
+        "type": "connector"
+      },
+      {
+        "id": "c0e96e1b-a86d-4e06-9062-5eefebee9a24",
+        "name": "",
+        "otherwise": "Arquivo ainda não foi processado (1)",
+        "stepName": "Choice",
+        "type": "choice",
+        "when": [
+          {
+            "jsonPath": "$.[?(@.rowCount \u003e 0)]",
+            "target": "Arquivo já foi processado (1)"
+          }
+        ]
+      }
+    ],
+    "63b63dd6-f941-4f48-8265-282b1d1fcc76-onExceptionTrack": [
+      {
+        "id": "dd5d6b6d-cb8c-4587-8d70-dce6a510f9b1",
+        "name": "throw-error-connector",
+        "params": {
+          "customError": "{{ message.$ }}",
+          "customErrorEnabled": true
+        },
+        "stepName": "Throw Error",
+        "type": "connector"
+      }
+    ],
+    "63b63dd6-f941-4f48-8265-282b1d1fcc76-onProcessTrack": [
+      {
+        "doubleBracesAlias": "session-management-16",
+        "fields": [
+          "file"
+        ],
+        "id": "feb90ef7-d181-48b7-8b1c-d6628cc1427e",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Get file",
+        "type": "session-management"
+      },
+      {
+        "doubleBracesAlias": "digibee-storage-3",
+        "id": "03c37c5d-170f-4cc3-a754-480578d6bd52",
+        "name": "digibee-storage-connector",
+        "params": {
+          "failOnError": false,
+          "fileName": "{{ message.file.name }}",
+          "operation": "download",
+          "pageSize": "",
+          "pageToken": "",
+          "remoteDirectory": "{{ message.file.folder }}",
+          "remoteFileName": "{{ message.file.name }}",
+          "showFileLink": false
+        },
+        "stepName": "Download file",
+        "type": "connector"
+      },
+      {
+        "id": "f8a9632d-f5fd-4bd6-ac49-e9172454fc31",
+        "name": "",
+        "otherwise": "Error downloading (2)",
+        "stepName": "Choice",
+        "type": "choice",
+        "when": [
+          {
+            "jsonPath": "$.[?(@.success == true)]",
+            "target": "Success Downloading (2)"
+          }
+        ]
+      }
+    ],
+    "Arquivo ainda não foi processado (1)": [
+      {
+        "id": "fc61cafe-5ecd-4cd3-aef3-4d9dca638e2f",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "INFO",
+          "message": "Arquivo ainda não foi processado"
+        },
+        "stepName": "Arquivo ainda não foi processado",
+        "type": "connector"
+      }
+    ],
+    "Arquivo inválido (1)": [
+      {
+        "id": "2b37e1a0-398a-4a14-9473-bebda6af016e",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "WARN",
+          "message": "Arquivo inválido {{ message.$ }}"
+        },
+        "stepName": "Arquivo inválido",
+        "type": "connector"
+      },
+      {
+        "id": "e03fd450-c3ce-41f5-8341-d1d9b7dc27e4",
+        "name": "throw-error-connector",
+        "params": {
+          "customError": "{\n  \"error\": {\n    \"file\": {{ message.file }},\n    \"errors\": {{ message.errors }},\n    \"payload\": {{ message.$ }}\n  }\n}",
+          "customErrorEnabled": true
+        },
+        "stepName": "Throw Error",
+        "type": "connector"
+      }
+    ],
+    "Arquivo já foi processado (1)": [
+      {
+        "id": "ff311cca-3d95-480b-8a42-5146baf4f627",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "INFO",
+          "message": "Arquivo já foi processado ou está em processamento"
+        },
+        "stepName": "Arquivo já foi processado ou está em processamento",
+        "type": "connector"
+      },
+      {
+        "id": "1eaade49-2438-4a55-9a17-ef32aca336de",
+        "name": "throw-error-connector",
+        "params": {
+          "customError": "{\n  \"error\": {\n    \"file\": {{ message.file }},\n    \"errors\": [{\n      \"codigo\": 100,\n      \"mensagem\": \"Arquivo já foi processado ou está em processamento\"\n    }],\n    \"payload\": {{ message.$ }}\n  }\n}",
+          "customErrorEnabled": true
+        },
+        "stepName": "Throw Error",
+        "type": "connector"
+      }
+    ],
+    "Arquivo válido para processamento (1)": [
+      {
+        "id": "71b0314d-e51f-4aa7-99b1-2dbec568de3c",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "INFO",
+          "message": "Arquivo válido para processamento {{ message.$ }}"
+        },
+        "stepName": "Arquivo válido para processamento",
+        "type": "connector"
+      },
+      {
+        "id": "4bb4d74e-9955-422e-a87c-2cf91523bdc0",
+        "name": "block-execution-connector",
+        "params": {
+          "onException": "4bb4d74e-9955-422e-a87c-2cf91523bdc0-onExceptionTrack",
+          "onProcess": "4bb4d74e-9955-422e-a87c-2cf91523bdc0-onProcessTrack"
+        },
+        "stepName": "Valida se arquivo já foi processado",
+        "type": "connector"
+      },
+      {
+        "id": "f60f8438-24fe-4fc1-8fb4-1fbffb008f4e",
+        "name": "block-execution-connector",
+        "params": {
+          "onException": "f60f8438-24fe-4fc1-8fb4-1fbffb008f4e-onExceptionTrack",
+          "onProcess": "f60f8438-24fe-4fc1-8fb4-1fbffb008f4e-onProcessTrack"
+        },
+        "stepName": "Valida se existem dependências de processamento",
+        "type": "connector"
+      },
+      {
+        "id": "eea81c94-54f7-4f74-be2c-0540971763a3",
+        "name": "",
+        "otherwise": "Follow - false (1)",
+        "stepName": "Choice",
+        "type": "choice",
+        "when": [
+          {
+            "jsonPath": "$.[?(@.follow == true)]",
+            "target": "Follow - true (1)"
+          }
+        ]
+      }
+    ],
+    "Error Unzip (2)": [
+      {
+        "id": "2731a626-3049-470f-9880-ac5bfe34ff20",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "ERROR",
+          "message": "Error Unzip"
+        },
+        "stepName": "Error Unzip",
+        "type": "connector"
+      },
+      {
+        "id": "8f5c0ee7-8e55-41ba-bb7d-d96783dc9c3f",
+        "name": "throw-error-connector",
+        "params": {
+          "customError": "{\n  \"error\": {\n    \"file\": {{ message.file }},\n    \"errors\": [{\n      \"codigo\": 100,\n      \"mensagem\": \"Erro ao realizar o Unzip do arquivo\"\n    }],\n    \"payload\": {{ message.$ }}\n  }\n}",
+          "customErrorEnabled": true
+        },
+        "stepName": "Throw Error",
+        "type": "connector"
+      }
+    ],
+    "Error downloading (2)": [
+      {
+        "id": "fe693219-c7ea-4c0f-91f1-fc48b0789cd6",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "ERROR",
+          "message": "Error downloading"
+        },
+        "stepName": "Error downloading",
+        "type": "connector"
+      },
+      {
+        "id": "8199dc69-cdaf-4b3b-9170-4c1b843f09fe",
+        "name": "throw-error-connector",
+        "params": {
+          "customError": "{\n  \"error\": {\n    \"file\": {{ message.file }},\n    \"errors\": [{\n      \"codigo\": 100,\n      \"mensagem\": \"Erro ao realizar download do arquivo\"\n    }],\n    \"payload\": {{ message.$ }}\n  }\n}",
+          "customErrorEnabled": true
+        },
+        "stepName": "Throw Error",
+        "type": "connector"
+      }
+    ],
+    "Follow - false (1)": [
+      {
+        "id": "3f0fb970-6e81-461b-a14a-febe6132ffa6",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "INFO",
+          "message": "Not follow"
+        },
+        "stepName": "Not follow",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "session-management-21",
+        "fields": [
+          "file",
+          "dependencies",
+          "resumo"
+        ],
+        "id": "aeb81922-d933-47b8-9a34-81e82cce7043",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Get file, dependencies, resumo",
+        "type": "session-management"
+      },
+      {
+        "doubleBracesAlias": "jolt-v2-3",
+        "id": "e550e80a-ee20-4713-89d2-2db4a235f291",
+        "name": "jolt-connector-v2",
+        "params": {
+          "exprReference": false,
+          "failOnError": false,
+          "joltExpr": "[\n  {\n    \"operation\": \"default\",\n    \"spec\": {\n      \"resumo\": [],\n      \"file\": {\n        \"message\": \"Esse layout possui dependência de finalização de outros arquivos.\"\n      }\n    }\n  },\n  {\n    \"operation\": \"shift\",\n    \"spec\": {\n      \"*\": \"\u0026\",\n      \"data\": {\n        \"*\": {\n          \"name\": \"file.dependencies[]\"\n        }\n      },\n      \"file\": {\n        \"name\": \"file.\u0026\",\n        \"zipFileName\": \"file.\u0026\",\n        \"layout\": \"file.\u0026\",\n        \"message\": \"file.\u0026\",\n        \"dependencies\": \"file.\u0026\"\n      }\n    }\n  },\n  {\n    \"operation\": \"shift\",\n    \"spec\": {\n      \"resumo\": \"\u0026\",\n      \"file\": \"resumo.[]\"\n    }\n  }\n]"
+        },
+        "stepName": "Append to resumo",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "session-management-19",
+        "fields": [
+          "resumo"
+        ],
+        "id": "6297adeb-2a31-4cec-ad44-ffe2fd9061ad",
+        "name": "",
+        "operation": "PUT",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Put resumo",
+        "type": "session-management"
+      },
+      {
+        "doubleBracesAlias": "json-generator-6",
+        "id": "97bf8242-89fe-4929-a11f-eed8a0b5b819",
+        "name": "json-generator-connector",
+        "params": {
+          "failOnError": false,
+          "json": "{\n  \"success\": true\n}"
+        },
+        "stepName": "Success true",
+        "type": "connector"
+      }
+    ],
+    "Follow - true (1)": [
+      {
+        "id": "c71d5a9a-a15b-4546-afd8-22b59d6f9324",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "INFO",
+          "message": "Follow"
+        },
+        "stepName": "Follow",
+        "type": "connector"
+      },
+      {
+        "id": "63b63dd6-f941-4f48-8265-282b1d1fcc76",
+        "name": "block-execution-connector",
+        "params": {
+          "onException": "63b63dd6-f941-4f48-8265-282b1d1fcc76-onExceptionTrack",
+          "onProcess": "63b63dd6-f941-4f48-8265-282b1d1fcc76-onProcessTrack"
+        },
+        "stepName": "Download File",
+        "type": "connector"
+      },
+      {
+        "id": "b1f74617-a692-4247-b4b8-4799a516a1d2",
+        "name": "block-execution-connector",
+        "params": {
+          "onException": "b1f74617-a692-4247-b4b8-4799a516a1d2-onExceptionTrack",
+          "onProcess": "b1f74617-a692-4247-b4b8-4799a516a1d2-onProcessTrack"
+        },
+        "stepName": "Unzip File",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "json-generator-3",
+        "id": "a4d221d9-beac-4bd6-b125-721d71dea8d8",
+        "name": "json-generator-connector",
+        "params": {
+          "failOnError": false,
+          "json": "{\n  \"success\": true,\n  \"file\": {{ message.file }},\n  \"errors\": []\n}"
+        },
+        "stepName": "Prepare capsule payload",
+        "type": "connector"
+      },
+      {
+        "accountLabels": {
+          "Conta": ""
+        },
+        "capsule": "srogo-reg-envia-protocolo-1.0",
+        "capsuleCollection": "sro-v3",
+        "capsuleCollectionVersion": 1,
+        "capsuleVersionMajor": 1,
+        "capsuleVersionMinor": 0,
+        "doubleBracesAlias": "srogo-reg-envia-protocolo-1",
+        "id": "d0abd910-7e3a-4738-8446-6c6be86e1634",
+        "name": "capsule-v1-demo-sro-v3-srogo-reg-envia-protocolo-1.0",
+        "params": {},
+        "stepName": "srogo-reg-envia-protocolo",
+        "type": "capsule"
+      },
+      {
+        "id": "b1fe73ef-57de-49ae-b090-0e5460f7c2b1",
+        "name": "block-execution-connector",
+        "params": {
+          "onException": "b1fe73ef-57de-49ae-b090-0e5460f7c2b1-onExceptionTrack",
+          "onProcess": "b1fe73ef-57de-49ae-b090-0e5460f7c2b1-onProcessTrack"
+        },
+        "stepName": "Move - pasta processando",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "session-management-2",
+        "fields": [
+          "file"
+        ],
+        "id": "d568f3ef-e63a-4cd5-a8c1-8f73791975a7",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Get file",
+        "type": "session-management"
+      },
+      {
+        "accountLabel": "dgb-internal-object-store-account",
+        "doubleBracesAlias": "object-store-1",
+        "id": "0bf11f3f-d70e-4598-b6b3-fabb97088dba",
+        "name": "object-store-connector",
+        "params": {
+          "document": "{\n  $set: {\n    \"name\": {{ message.file.name }},\n    \"zipFileName\": {{ message.file.zipFileName }},\n    \"folder\": {{ message.file.folder }},\n    \"extension\": {{ message.file.extension }},\n    \"client\": {{ message.file.client }},\n    \"layout\": {{ message.file.layout }},\n    \"layoutKey\": {{ message.file.layoutKey }},\n    \"contentType\": {{ message.file.contentType }},\n    \"size\": {{ message.file.size }},\n    \"timeReceived\": {{ message.file.timeReceived }},\n    \"count-error\": 0\n  }\n}",
+          "failOnError": false,
+          "isolated": false,
+          "objectId": "{{ CONCAT(message.file.name, \"-\", message.file.client) }}",
+          "objectStore": "ctrl-arq-recebidos-sro-v3",
+          "operation": "UPDATE",
+          "unique": true,
+          "upsert": true
+        },
+        "stepName": "Insert ctrl-arq-recebidos-sro-v3",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "session-management-14",
+        "fields": [
+          "file"
+        ],
+        "id": "031750a0-f02d-4caa-be99-742aaab4d928",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Get file",
+        "type": "session-management"
+      },
+      {
+        "doubleBracesAlias": "event-publisher-3",
+        "id": "cd4a93e2-cde8-4d1c-b8fa-a5cf6f6f6ebb",
+        "name": "event-publisher-connector",
+        "params": {
+          "body": "{\n  \"file\": {{ message.file }},\n  \"page\": 1,\n  \"metadata\": {\n    \"pipelineName\": {{ metadata.pipeline.name }},\n    \"executionKey\": {{ metadata.execution.key }}\n  }\n}",
+          "eventName": "srogo-reg-leitura-arquivo",
+          "showSendEventLog": true,
+          "stopOnError": false
+        },
+        "stepName": "srogo-reg-leitura-arquivo",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "session-management-3",
+        "fields": [
+          "file",
+          "resumo"
+        ],
+        "id": "a9e78d4d-233b-4037-95cd-e7866467e4d8",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Get file, resumo",
+        "type": "session-management"
+      },
+      {
+        "doubleBracesAlias": "jolt-v2-1",
+        "id": "45b8e5e1-9045-4ce6-abe0-1f701d1c9667",
+        "name": "jolt-connector-v2",
+        "params": {
+          "exprReference": false,
+          "failOnError": false,
+          "joltExpr": "[\n  {\n    \"operation\": \"default\",\n    \"spec\": {\n      \"resumo\": [],\n      \"file\": {\n        \"message\": \"Arquivo enviado para processamento com sucesso!\"\n      }\n    }\n  },\n  {\n    \"operation\": \"shift\",\n    \"spec\": {\n      \"*\": \"\u0026\",\n      \"file\": {\n        \"name\": \"file.\u0026\",\n        \"zipFileName\": \"file.\u0026\",\n        \"layout\": \"file.\u0026\",\n        \"message\": \"file.\u0026\"\n      }\n    }\n  },\n  {\n    \"operation\": \"shift\",\n    \"spec\": {\n      \"resumo\": \"\u0026\",\n      \"file\": \"resumo.[]\"\n    }\n  }\n]"
+        },
+        "stepName": "Append to resumo",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "session-management-5",
+        "fields": [
+          "resumo"
+        ],
+        "id": "82e73cbb-34a8-4edc-9297-69ee7f00e9c7",
+        "name": "",
+        "operation": "PUT",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Put resumo",
+        "type": "session-management"
+      },
+      {
+        "doubleBracesAlias": "json-generator-1",
+        "id": "66fff51e-6543-4cb4-bb87-056f7d21ee97",
+        "name": "json-generator-connector",
+        "params": {
+          "failOnError": false,
+          "json": "{\n  \"success\": true\n}"
+        },
+        "stepName": "Success true",
+        "type": "connector"
+      }
+    ],
+    "Há dependências para esse layout (1)": [
+      {
+        "id": "1874f964-46d3-4e69-b3ac-11e167de8a69",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "INFO",
+          "message": "Há dependências para esse layout {{ message.$ }}"
+        },
+        "stepName": "Há dependências para esse layout",
+        "type": "connector"
+      },
+      {
+        "accountLabel": "dgb-internal-object-store-account",
+        "doubleBracesAlias": "object-store-7",
+        "id": "4ac8900b-6ffd-4901-a04d-9af96119637d",
+        "name": "object-store-connector",
+        "params": {
+          "failOnError": false,
+          "isolated": false,
+          "limit": "0",
+          "objectStore": "ctrl-arq-recebidos-sro-v3",
+          "operation": "FIND_BY_QUERY",
+          "query": "{\n  \"finalizado\": {\n    $ne: true\n  },\n  \"layout\": {\n    $in: {{ message.dependencies }}\n  }\n}",
+          "skip": "0",
+          "sort": "{}",
+          "unique": true
+        },
+        "stepName": "Find ctrl-arq-recebidos-sro-v3 - não finalizado",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "session-management-20",
+        "fields": [
+          "file",
+          "dependencies"
+        ],
+        "id": "80eed443-109c-45db-be9a-8f6993987142",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Get file, dependencies",
+        "type": "session-management"
+      },
+      {
+        "id": "16bf19f2-a64e-49da-9d3f-d20b0b92c862",
+        "name": "",
+        "otherwise": "Não possui arquivos dependentes em execução - Pode seguir processamento (1)",
+        "stepName": "Choice",
+        "type": "choice",
+        "when": [
+          {
+            "jsonPath": "$.[?(@.rowCount \u003e 0)]",
+            "target": "Possui arquivos dependentes em execução (1)"
+          }
+        ]
+      }
+    ],
+    "Não há dependências para esse layout (1)": [
+      {
+        "id": "8fb64f5b-a92e-446a-96dc-468c06df0a78",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "INFO",
+          "message": "Não há dependências para esse layout {{ message.$ }}"
+        },
+        "stepName": "Não há dependências para esse layout",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "json-generator-7",
+        "id": "57f31417-a273-4c07-944c-0bab9386206f",
+        "name": "json-generator-connector",
+        "params": {
+          "failOnError": false,
+          "json": "{\n  \"follow\": true\n}"
+        },
+        "stepName": "follow - true",
+        "type": "connector"
+      }
+    ],
+    "Não possui arquivos dependentes em execução - Pode seguir processamento (1)": [
+      {
+        "id": "0aee2f91-e508-473a-aa39-676305355162",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "INFO",
+          "message": "Não possui arquivos dependentes em execução - Pode seguir processamento"
+        },
+        "stepName": "Não possui arquivos dependentes em execução - segue",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "json-generator-5",
+        "id": "0f4d6434-6c3e-4009-9469-90a2fea0a6a0",
+        "name": "json-generator-connector",
+        "params": {
+          "failOnError": false,
+          "json": "{\n  \"follow\": true\n}"
+        },
+        "stepName": "follow - true",
+        "type": "connector"
+      }
+    ],
+    "Possui arquivos dependentes em execução (1)": [
+      {
+        "id": "19289941-7f37-4106-8432-e51af715b4d9",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "INFO",
+          "message": "Possui arquivos dependentes em execução {{ message.$ }}"
+        },
+        "stepName": "Possui arquivos dependentes em execução",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "json-generator-4",
+        "id": "83f56891-7306-4355-8125-adf5c66df3b7",
+        "name": "json-generator-connector",
+        "params": {
+          "failOnError": false,
+          "json": "{\n  \"follow\": false,\n  \"data\": {{ message.data }}\n}"
+        },
+        "stepName": "follow - false",
+        "type": "connector"
+      }
+    ],
+    "Success Downloading (2)": [
+      {
+        "id": "a2b4c676-2145-4820-bb80-6e66b6011acb",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "INFO",
+          "message": "Download success"
+        },
+        "stepName": "Download success",
+        "type": "connector"
+      }
+    ],
+    "Success Unzip (2)": [
+      {
+        "id": "5c6e9ec5-fe1f-453c-ba71-23cf22d7aa5a",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "INFO",
+          "message": "Unzip success"
+        },
+        "stepName": "Unzip success",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "session-management-4",
+        "fields": [
+          "file"
+        ],
+        "id": "3dac32ec-0db2-48dc-8514-bc20f532000a",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Get file",
+        "type": "session-management"
+      },
+      {
+        "doubleBracesAlias": "jslt-2",
+        "id": "1f8ba60a-bf37-4fe3-b823-d562fbaa7271",
+        "name": "jslt-connector",
+        "params": {
+          "failOnError": false,
+          "jsltExpr": "{\n  \"file\": {\n    \"name\": .files[0],\n    \"zipFileName\": .file.name,\n    *: .\n  }\n}",
+          "payload": "{{ message.$ }}",
+          "rawMode": false
+        },
+        "stepName": "Keep unzippedFilename",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "session-management-8",
+        "fields": [
+          "file"
+        ],
+        "id": "bcbb54bc-81cc-4b75-add4-3d8e3cc0ebed",
+        "name": "",
+        "operation": "PUT",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Put file",
+        "type": "session-management"
+      }
+    ],
+    "ad500af8-c92f-4f6a-bcd7-7abc78a51b67-onProcessTrack": [
+      {
+        "doubleBracesAlias": "digibee-storage-4",
+        "id": "8c96ebd8-cead-4a74-88e7-e1c764fe6533",
+        "name": "digibee-storage-connector",
+        "params": {
+          "failOnError": false,
+          "fileName": "{{ message.file.name }}",
+          "operation": "download",
+          "pageSize": "",
+          "pageToken": "",
+          "remoteDirectory": "{{ message.file.folder }}",
+          "remoteFileName": "{{ message.file.name }}",
+          "showFileLink": false
+        },
+        "stepName": "Download file",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "session-management-17",
+        "fields": [
+          "file"
+        ],
+        "id": "f47e5e4c-5c54-48d1-9c25-80c33a55577d",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Get file",
+        "type": "session-management"
+      },
+      {
+        "doubleBracesAlias": "digibee-storage-5",
+        "id": "f02a2be7-e4fd-4d00-ba2b-dcef303aa3a4",
+        "name": "digibee-storage-connector",
+        "params": {
+          "failOnError": false,
+          "fileName": "{{ message.fileName }}",
+          "operation": "upload",
+          "pageSize": "",
+          "pageToken": "",
+          "remoteDirectory": "{{ CONCAT(\"srogo/clientes/\", message.file.client, \"/rejeitados\") }}",
+          "remoteFileName": "{{ message.fileName }}",
+          "showFileLink": false
+        },
+        "stepName": "Upload file - rejeitados",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "session-management-13",
+        "fields": [
+          "file"
+        ],
+        "id": "3bcd8965-1d8b-4f2f-ade5-2a63c1e65133",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Get file",
+        "type": "session-management"
+      },
+      {
+        "doubleBracesAlias": "digibee-storage-6",
+        "id": "1dbf2450-4579-4b2b-ae4b-f7d238ce0ce7",
+        "name": "digibee-storage-connector",
+        "params": {
+          "failOnError": false,
+          "operation": "delete",
+          "pageSize": "",
+          "pageToken": "",
+          "remoteDirectory": "{{ message.file.folder }}",
+          "remoteFileName": "{{ message.file.name }}",
+          "showFileLink": false
+        },
+        "stepName": "Delete - origem",
+        "type": "connector"
+      }
+    ],
+    "b1f74617-a692-4247-b4b8-4799a516a1d2-onExceptionTrack": [
+      {
+        "id": "30e435d4-837d-49d1-8dfe-be35ef9e943b",
+        "name": "throw-error-connector",
+        "params": {
+          "customError": "{{ message.$ }}",
+          "customErrorEnabled": true
+        },
+        "stepName": "Throw Error",
+        "type": "connector"
+      }
+    ],
+    "b1f74617-a692-4247-b4b8-4799a516a1d2-onProcessTrack": [
+      {
+        "accountLabels": {
+          "secretKey": ""
+        },
+        "doubleBracesAlias": "zip-file-v2-1",
+        "id": "16aa1f5b-07f6-457d-8fd1-d656704a05bd",
+        "name": "zip-file-connector-v2",
+        "params": {
+          "accountName": "",
+          "failOnError": false,
+          "fileName": "{{ message.fileName }}",
+          "operation": "decompress",
+          "scoped": false,
+          "setPassword": false,
+          "useDynamicAccount": false
+        },
+        "stepName": "Unzip File",
+        "type": "connector"
+      },
+      {
+        "id": "2f1dd50a-882d-41d2-b769-ff7540a8f0a6",
+        "name": "",
+        "otherwise": "Error Unzip (2)",
+        "stepName": "Choice",
+        "type": "choice",
+        "when": [
+          {
+            "jsonPath": "$.[?(@.success == true)]",
+            "target": "Success Unzip (2)"
+          }
+        ]
+      }
+    ],
+    "b1fe73ef-57de-49ae-b090-0e5460f7c2b1-onExceptionTrack": [
+      {
+        "id": "ee43970d-2715-4a3e-aafd-cafe2e8888e2",
+        "name": "throw-error-connector",
+        "params": {
+          "customError": "{{ message.$ }}",
+          "customErrorEnabled": true
+        },
+        "stepName": "Throw Error",
+        "type": "connector"
+      }
+    ],
+    "b1fe73ef-57de-49ae-b090-0e5460f7c2b1-onProcessTrack": [
+      {
+        "doubleBracesAlias": "session-management-9",
+        "fields": [
+          "file"
+        ],
+        "id": "33646063-6ec9-4506-a5ce-5955b35010e3",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Get file",
+        "type": "session-management"
+      },
+      {
+        "doubleBracesAlias": "digibee-storage-13",
+        "id": "027276b6-f96f-4e56-afd0-3755a2dd8e25",
+        "name": "digibee-storage-connector",
+        "params": {
+          "failOnError": false,
+          "fileName": "{{ message.file.name }}",
+          "operation": "upload",
+          "pageSize": "",
+          "pageToken": "",
+          "remoteDirectory": "{{ CONCAT(\"srogo/clientes/\", message.file.client, \"/processando\") }}",
+          "remoteFileName": "{{ message.file.name }}",
+          "showFileLink": false
+        },
+        "stepName": "Upload UNZIP file - processando",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "session-management-10",
+        "fields": [
+          "file"
+        ],
+        "id": "ec0ad382-3fae-48c9-8a15-28cfff541629",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Get file",
+        "type": "session-management"
+      },
+      {
+        "doubleBracesAlias": "digibee-storage-1",
+        "id": "7b972a77-2477-430b-bba1-8df1508b0c77",
+        "name": "digibee-storage-connector",
+        "params": {
+          "failOnError": false,
+          "fileName": "{{ message.file.zipFileName }}",
+          "operation": "upload",
+          "pageSize": "",
+          "pageToken": "",
+          "remoteDirectory": "{{ CONCAT(\"srogo/clientes/\", message.file.client, \"/processando\") }}",
+          "remoteFileName": "{{ message.file.zipFileName }}",
+          "showFileLink": false
+        },
+        "stepName": "Upload ZIP file - processando",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "session-management-7",
+        "fields": [
+          "file"
+        ],
+        "id": "b0f608dd-1605-4881-82f3-76ff2acc116f",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Get file",
+        "type": "session-management"
+      },
+      {
+        "doubleBracesAlias": "digibee-storage-14",
+        "id": "8c91a8b8-233d-4197-aa8c-4e594d0ca9dd",
+        "name": "digibee-storage-connector",
+        "params": {
+          "failOnError": false,
+          "operation": "delete",
+          "pageSize": "",
+          "pageToken": "",
+          "remoteDirectory": "{{ CONCAT(\"srogo/clientes/\", message.file.client, \"/processar\") }}",
+          "remoteFileName": "{{ message.file.zipFileName }}",
+          "showFileLink": false
+        },
+        "stepName": "Delete ZIP file- origem",
+        "type": "connector"
+      }
+    ],
+    "c35169b7-9ec4-4cc2-b898-8bf2f3bac20b-onExceptionTrack": [
+      {
+        "doubleBracesAlias": "session-management-15",
+        "fields": [
+          "error"
+        ],
+        "id": "8ecb67bf-fdf8-4fc4-8233-8f0823144417",
+        "name": "",
+        "operation": "PUT",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Put error",
+        "type": "session-management"
+      },
+      {
+        "id": "2e7bf954-429d-4f67-9369-b8d07d95b346",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "WARN",
+          "message": "onException - For Each {{ message.$ }}"
+        },
+        "stepName": "onException - For Each",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "json-generator-2",
+        "id": "cee395c8-b246-4de6-b4bf-544be735ad5f",
+        "name": "json-generator-connector",
+        "params": {
+          "failOnError": false,
+          "json": "{\n  \"file\": {{ message.error.file }},\n  \"errors\": {{ message.error.errors }}\n}"
+        },
+        "stepName": "Prepare capsule payload",
+        "type": "connector"
+      },
+      {
+        "accountLabels": {
+          "Conta": ""
+        },
+        "capsule": "srogo-reg-envia-protocolo-1.0",
+        "capsuleCollection": "sro-v3",
+        "capsuleCollectionVersion": 1,
+        "capsuleVersionMajor": 1,
+        "capsuleVersionMinor": 0,
+        "doubleBracesAlias": "srogo-reg-envia-protocolo-2",
+        "id": "0dd5e8e4-bcf9-4c32-90e1-ef66216af95d",
+        "name": "capsule-v1-demo-sro-v3-srogo-reg-envia-protocolo-1.0",
+        "params": {},
+        "stepName": "srogo-reg-envia-protocolo",
+        "type": "capsule"
+      },
+      {
+        "id": "ad500af8-c92f-4f6a-bcd7-7abc78a51b67",
+        "name": "block-execution-connector",
+        "params": {
+          "onProcess": "ad500af8-c92f-4f6a-bcd7-7abc78a51b67-onProcessTrack"
+        },
+        "stepName": "Move - pasta rejeitados",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "session-management-11",
+        "fields": [
+          "file",
+          "resumo",
+          "error"
+        ],
+        "id": "e274d094-e501-4545-a783-8531db056e7d",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Get file, resumo, errors",
+        "type": "session-management"
+      },
+      {
+        "doubleBracesAlias": "jolt-v2-2",
+        "id": "f365c278-bccf-447f-aac3-1ec7470a70ab",
+        "name": "jolt-connector-v2",
+        "params": {
+          "exprReference": false,
+          "failOnError": false,
+          "joltExpr": "[\n  {\n    \"operation\": \"default\",\n    \"spec\": {\n      \"resumo\": [],\n      \"file\": {\n        \"message\": \"Houve algum erro no recebimento deste arquivo. Protocolo de erro enviado.\"\n      }\n    }\n  },\n  {\n    \"operation\": \"shift\",\n    \"spec\": {\n      \"*\": \"\u0026\",\n      \"file\": {\n        \"name\": \"file.\u0026\",\n        \"zipFileName\": \"file.\u0026\",\n        \"message\": \"file.\u0026\",\n        \"layout\": \"file.\u0026\"\n      }\n    }\n  },\n  {\n    \"operation\": \"shift\",\n    \"spec\": {\n      \"resumo\": \"\u0026\",\n      \"file\": \"resumo.[]\"\n    }\n  }\n]\n"
+        },
+        "stepName": "Append to resumo",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "session-management-12",
+        "fields": [
+          "resumo"
+        ],
+        "id": "b071c743-61d5-4138-ac6c-1675f90e12e0",
+        "name": "",
+        "operation": "PUT",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Put resumo",
+        "type": "session-management"
+      }
+    ],
+    "c35169b7-9ec4-4cc2-b898-8bf2f3bac20b-onProcessTrack": [
+      {
+        "__documentation__": "",
+        "doubleBracesAlias": "jslt-1",
+        "id": "e3a029e6-badd-4d88-8d5f-389d0130bd7c",
+        "name": "jslt-connector",
+        "params": {
+          "failOnError": false,
+          "jsltExpr": "let split_filename = split(.name, \"/\")\n\nlet sizeLimit = {{global.limit-file-size-sro-v3}}\n\nlet fileName = $split_filename[ size($split_filename) - 1 ]\nlet splitFileName = split($fileName, \"[.]\")\n\nlet de_para_layouts = {\n  \"SRO0001\": \"documento\",\n  \"SRO0002\": \"doc-alteracao\",\n  \"SRO0003\": \"sin-gerador\",\n  \"SRO0004\": \"sin-alteracao\",\n  \"SRO0097\": \"bloqueio\",\n  \"SRO0098\": \"transferencia\",\n  \"SRO0099\": \"exclusao\",\n  \"SRO0010\": \"cosseg-aceito\",\n  \"SRO0011\": \"alt-cosseg-aceito\",\n  \"SRO0012\": \"sin-cosseg-aceito\",\n  \"SRO0013\": \"alt-sin-cosseg-aceito\",\n\n  // SUSEP - TBD\n  \"provisao\": \"provisao\",\n  \"resgatesportabilidades\": \"resgates-port\",\n  \"cttassist\": \"ctt-assist\",\n  \"alteracaoctt\": \"ctt-alteracao\",\n  \"atualizacaosaldodevedorctt\": \"ctt-at-saldo-dev\",\n}\n\nlet dependencies = {\n  \"documento\": [],\n  \"doc-alteracao\": [\"documento\"],\n  \"sin-gerador\": [\"documento\"],\n  \"sin-alteracao\": [\"sin-gerador\", \"documento\"],\n  \"bloqueio\": [\"documento\", \"cosseg-aceito\"],\n  \"exclusao\": [ \"bloqueio\", \"documento\", \"cosseg-aceito\"],\n  \"transferencia\": [\"exclusao\", \"bloqueio\", \"documento\", \"cosseg-aceito\"],\n  \"cosseg-aceito\": [],\n  \"alt-cosseg-aceito\": [\"cosseg-aceito\"],\n  \"sin-cosseg-aceito\": [\"cosseg-aceito\"],\n  \"alt-sin-cosseg-aceito\": [\"sin-cosseg-aceito\", \"cosseg-aceito\"],\n}\n\nlet match_layout = [ for(array($de_para_layouts)) . if(contains(.key, uppercase($fileName))) ]\n\nlet file = {\n  \"name\": $fileName,\n  \"zipFileName\": $fileName,\n  \"folder\": join($split_filename[ : size($split_filename) - 1 ], \"/\"),\n  \"extension\": $splitFileName[ size($splitFileName) - 1 ],\n  \"client\": $split_filename[1],\n  \"contentType\": .contentType,\n  \"size\": .size,\n  \"timeReceived\": format-time(now(), \"yyyy-MM-dd'T'HH:mm:ss'Z'\", \"America/Sao_Paulo\"),\n  \"layout\": $match_layout[ size($match_layout) - 1 ].value,\n  \"layoutKey\": $match_layout[ size($match_layout) - 1 ].key\n}\n\nlet validations = [\n  {\n    \"condition\": boolean($sizeLimit \u003e= $file.size),\n    \"message\": \"Arquivo maior do que o limite esperado\",\n    \"codigo\": 123\n  },\n  {\n    \"condition\": $file.extension == \"zip\",\n    \"message\": \"Não é um arquivo ZIP\",\n    \"codigo\": 456\n  },\n  {\n    \"condition\": $file.layout != null,\n    \"message\": \"O arquivo não representa nenhum layout válido.\",\n    \"codigo\": 789\n  }\n]\n\n{\n  \"file\": $file,\n  \"validations\": $validations,\n  \"dependencies\": get-key($dependencies, $file.layout, []) + [ $file.layout ],\n  \"errors\": [ \n    for($validations) {\n      \"codigo\": .codigo,\n      \"mensagem\": .message\n    } if(not(.condition)) ]\n}",
+          "payload": "{{ message.$ }}",
+          "rawMode": false
+        },
+        "stepName": "Prepara informações do arquivo e efetua validações iniciais",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "session-management-1",
+        "fields": [
+          "file",
+          "dependencies"
+        ],
+        "id": "2f340aaa-b99a-4831-9d52-59ab021416a5",
+        "name": "",
+        "operation": "PUT",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Put file, dependencies",
+        "type": "session-management"
+      },
+      {
+        "id": "f1105330-4484-43d9-b816-8e3885fe0e21",
+        "name": "",
+        "otherwise": "Arquivo válido para processamento (1)",
+        "stepName": "Choice",
+        "type": "choice",
+        "when": [
+          {
+            "jsonPath": "$.[?(@.errors.length() \u003e 0)]",
+            "target": "Arquivo inválido (1)"
+          }
+        ]
+      }
+    ],
+    "f60f8438-24fe-4fc1-8fb4-1fbffb008f4e-onExceptionTrack": [
+      {
+        "id": "4c16be02-0c56-472f-9e8b-e67835defad4",
+        "name": "throw-error-connector",
+        "params": {
+          "customError": "{{ message.$ }}",
+          "customErrorEnabled": true
+        },
+        "stepName": "Throw Error",
+        "type": "connector"
+      }
+    ],
+    "f60f8438-24fe-4fc1-8fb4-1fbffb008f4e-onProcessTrack": [
+      {
+        "doubleBracesAlias": "session-management-18",
+        "fields": [
+          "file",
+          "dependencies"
+        ],
+        "id": "711079d5-3467-45fa-804d-77de7d10180d",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Get file, dependencies",
+        "type": "session-management"
+      },
+      {
+        "id": "6851b006-8a76-4c2c-89d5-29822563c111",
+        "name": "",
+        "otherwise": "Não há dependências para esse layout (1)",
+        "stepName": "Choice",
+        "type": "choice",
+        "when": [
+          {
+            "jsonPath": "$.[?(@.dependencies \u0026\u0026 @.dependencies.length() \u003e 0)]",
+            "target": "Há dependências para esse layout (1)"
+          }
+        ]
+      }
+    ],
+    "start": [
+      {
+        "doubleBracesAlias": "digibee-storage-2",
+        "id": "e81f511e-4440-4732-8502-ec7d19238641",
+        "name": "digibee-storage-connector",
+        "params": {
+          "failOnError": false,
+          "operation": "list",
+          "pageSize": "",
+          "pageToken": "",
+          "remoteDirectory": "srogo/clientes",
+          "showFileLink": false
+        },
+        "stepName": "List - /clientes",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "jsonpath-v2-1",
+        "id": "1e9e2596-3877-44a4-9430-d6fa41c29157",
+        "name": "json-path-connector-v2",
+        "params": {
+          "failOnError": false,
+          "jsonPath": "$.content[?(@.name =~ /(?i).*processar.*/)]"
+        },
+        "stepName": "Filtra - Arquivos na pasta /processar",
+        "type": "connector"
+      },
+      {
+        "capsule": "sort-array-by-field-2.0",
+        "capsuleCollection": "digibee-tools",
+        "capsuleCollectionVersion": 1,
+        "capsuleVersionMajor": 2,
+        "capsuleVersionMinor": 0,
+        "doubleBracesAlias": "sort-array-by-field-1",
+        "id": "240ffe44-3fca-4481-85cc-409cef0ac3c6",
+        "name": "capsule-v1-digibee-digibee-tools-sort-array-by-field-2.0",
+        "params": {
+          "array": "{{ message.$ }}",
+          "ordeyBy": "name",
+          "sort": "asc"
+        },
+        "stepName": "Sort by name",
+        "type": "capsule"
+      },
+      {
+        "id": "c35169b7-9ec4-4cc2-b898-8bf2f3bac20b",
+        "name": "for-each-connector",
+        "params": {
+          "failOnError": false,
+          "itemIdentifier": "",
+          "jsonPath": "$.output[*]",
+          "onException": "c35169b7-9ec4-4cc2-b898-8bf2f3bac20b-onExceptionTrack",
+          "onProcess": "c35169b7-9ec4-4cc2-b898-8bf2f3bac20b-onProcessTrack",
+          "parallel": false
+        },
+        "stepName": "For Each",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "session-management-6",
+        "fields": [
+          "resumo"
+        ],
+        "id": "027637c5-c2c0-447d-8ecd-6496fcebd937",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Get resumo",
+        "type": "session-management"
+      }
+    ]
+  },
+  "folderId": "4c0bcf92-e7f1-4539-8667-c17df92e894a",
+  "hasAlert": null,
+  "id": "cae92531-b3de-45f0-952b-a99d122eb5c2",
+  "inSpec": {},
+  "lastModified": 1771616592123,
+  "metadata": {
+    "componentsCount": 88,
+    "connectedOnFlowComponentsCount": 88,
+    "createdAt": 1771526962955,
+    "disconnectedFlowSpecs": [],
+    "hasMocks": false,
+    "hasTestCases": false,
+    "isUsingApiTrigger": false,
+    "isUsingMcpServerTrigger": false,
+    "mcpServerTriggerTools": [],
+    "restApiTriggerRoutes": [],
+    "stepsDocumentations": {
+      "trigger": ""
+    },
+    "suggestedComponentsIds": [],
+    "useDisconnectedFlowSpecs": true,
+    "usedComponents": {
+      "block-execution-connector": 63,
+      "capsule-v1-demo-sro-v3-srogo-reg-envia-protocolo-1.0": 3,
+      "capsule-v1-digibee-digibee-tools-sort-array-by-field-2.0": 1,
+      "choice": 127,
+      "digibee-storage-connector": 255,
+      "event-publisher-connector": 1,
+      "for-each-connector": 1,
+      "jolt-connector-v2": 7,
+      "jslt-connector": 3,
+      "json-generator-connector": 127,
+      "json-path-connector-v2": 1,
+      "log-connector": 32767,
+      "object-store-connector": 7,
+      "session-management": 2097151,
+      "throw-error-connector": 511,
+      "zip-file-connector-v2": 1
+    }
+  },
+  "name": "srogo-reg-lista-arquivos",
+  "observation": null,
+  "outSpec": {},
+  "parameterizedReplica": null,
+  "previewName": "50685455-df01-4979-b32b-2929ef8c970c.jpg",
+  "previewURL": null,
+  "projectId": "3336e950-3c4d-4ef2-8027-e4c0b859e664",
+  "projectName": "SRO v3 - Registradora",
+  "realm": {
+    "cluster": "digibee-production-1",
+    "companyName": "Demo",
+    "description": "Demo",
+    "extraLicensesForUsageLimit": 0,
+    "id": "d23315e7-0136-4515-a645-d9e5809d6d7e",
+    "legalRegion": "BR",
+    "licenseModel": "CONSUMPTION_BASED_MODEL",
+    "licenseTotal": 100,
+    "licenseTotalWithExtraLicenses": 100,
+    "name": "demo",
+    "oldPermissionRevocationDate": 1657827058329,
+    "oldPermissionRevoked": true
+  },
+  "scopes": null,
+  "security": false,
+  "thumbnailName": null,
+  "thumbnailURL": null,
+  "triggerCategory": "Scheduling",
+  "triggerSpec": {
+    "allowRedelivery": false,
+    "concurrentScheduling": false,
+    "cronExpression": "0 */5 * ? * *",
+    "name": "5min-scheduler",
+    "retries": 0,
+    "timeout": 300000,
+    "type": "scheduler"
+  },
+  "versionMajor": 1,
+  "versionMinor": 3
+}

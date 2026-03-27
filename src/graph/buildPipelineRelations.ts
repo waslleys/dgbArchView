@@ -1,5 +1,8 @@
+import { MarkerType } from 'reactflow';
 import type { Edge, Node } from 'reactflow';
 import type { PipelineNodeData } from '../types/pipeline';
+
+const AUTO_EDGE_COLOR = '#1a1a1a';
 
 export function buildPipelineRelations(
   pipelineNodes: Node<PipelineNodeData>[]
@@ -7,16 +10,14 @@ export function buildPipelineRelations(
   const edgesMap = new Map<string, Edge>();
 
   for (const sourceNode of pipelineNodes) {
-    const sourceData = sourceNode.data;
-    const publishedEvents = sourceData?.publishedEvents ?? [];
+    const publishedEvents = sourceNode.data?.publishedEvents ?? [];
 
     for (const eventName of publishedEvents) {
       for (const targetNode of pipelineNodes) {
         if (sourceNode.id === targetNode.id) continue;
 
-        const targetData = targetNode.data;
-        const triggerEvent = targetData?.triggerEvent
-          ? String(targetData.triggerEvent)
+        const triggerEvent = targetNode.data?.triggerEvent
+          ? String(targetNode.data.triggerEvent)
           : '';
 
         if (!triggerEvent || triggerEvent !== eventName) continue;
@@ -28,9 +29,11 @@ export function buildPipelineRelations(
             id: `edge-${key}`,
             source: sourceNode.id,
             target: targetNode.id,
-            label: eventName,
-            type: 'smoothstep',
-            animated: true,
+            type: 'custom',
+            animated: false,
+            data: { tooltip: eventName },
+            markerEnd: { type: MarkerType.ArrowClosed, color: AUTO_EDGE_COLOR, width: 14, height: 14 },
+            style: { stroke: AUTO_EDGE_COLOR, strokeWidth: 2 },
           });
         }
       }

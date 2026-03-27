@@ -1,0 +1,206 @@
+{
+  "alert": null,
+  "apiExposed": false,
+  "canvasVersion": 2,
+  "configurations": [
+    {
+      "cooldownPeriod": 60,
+      "id": "e8476a4b-29fc-40c7-ad73-49b62f202545",
+      "versionMajor": 1,
+      "versionMinor": 0
+    },
+    {
+      "cooldownPeriod": null,
+      "id": "0d3047a9-3388-4bae-b688-ea6f7b4a48a5",
+      "versionMajor": 1,
+      "versionMinor": 0
+    },
+    {
+      "cooldownPeriod": 60,
+      "id": "418131cf-54fc-421c-8c5f-e625d8b06be6",
+      "versionMajor": 1,
+      "versionMinor": 0
+    },
+    {
+      "cooldownPeriod": null,
+      "id": "e9cf8312-3c87-40fe-8c27-2541b5439be3",
+      "versionMajor": 1,
+      "versionMinor": 0
+    },
+    {
+      "cooldownPeriod": 60,
+      "id": "05f8b5cc-0068-4261-8a40-5b299b347f08",
+      "versionMajor": 1,
+      "versionMinor": 0
+    },
+    {
+      "cooldownPeriod": null,
+      "id": "c63ead8f-3e6b-483d-a03e-a8a3233037c0",
+      "versionMajor": 1,
+      "versionMinor": 0
+    }
+  ],
+  "counters": {
+    "capsules": 0,
+    "steps": 2,
+    "subFlows": 1
+  },
+  "dependencies": null,
+  "description": "4. Consulta registros validados e monta lote para escrita, se arquivo finalizado envia payload para envio dos arquivos.\nSROGo v1.2 (sch-lista-validados-sro-v3)",
+  "disabled": false,
+  "draft": false,
+  "flowSpec": {
+    "e7ccdc21-cddb-42f5-b321-12b9f3f03ccd-onExceptionTrack": [
+      {
+        "id": "dc6af959-ff7c-406e-b894-16ac07a55fd9",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "WARN",
+          "message": "onException - For Each {{ message.$ }}"
+        },
+        "stepName": "onException - For Each",
+        "type": "connector"
+      }
+    ],
+    "e7ccdc21-cddb-42f5-b321-12b9f3f03ccd-onProcessTrack": [
+      {
+        "__documentation__": "",
+        "doubleBracesAlias": "event-publisher-1",
+        "id": "1f04c366-3f93-4877-8699-3b0ef97a033c",
+        "name": "event-publisher-connector",
+        "params": {
+          "body": "{\n  \"file\": {{ message.$ }},\n  \"metadata\": {\n    \"pipelineName\": {{ metadata.pipeline.name }},\n    \"executionKey\": {{ metadata.execution.key }}\n  }\n}",
+          "eventName": "{{ CONCAT(\"srogo-reg-controla-processamento-\", message.layout) }}",
+          "showSendEventLog": true,
+          "stopOnError": false
+        },
+        "stepName": "srogo-reg-controla-processamento-[layout]",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "json-generator-1",
+        "id": "692d74d2-0ff7-45ff-922b-babf96fff08d",
+        "name": "json-generator-connector",
+        "params": {
+          "failOnError": false,
+          "json": "{\n  \"success\": true\n}"
+        },
+        "stepName": "Success",
+        "type": "connector"
+      }
+    ],
+    "start": [
+      {
+        "accountLabel": "dgb-internal-object-store-account",
+        "doubleBracesAlias": "object-store-2",
+        "id": "7f62ed7d-b067-4e2c-a3ce-6a53c57b6204",
+        "name": "object-store-connector",
+        "params": {
+          "failOnError": false,
+          "isolated": false,
+          "limit": "100",
+          "objectStore": "ctrl-arq-recebidos-sro-v3",
+          "operation": "FIND_BY_QUERY",
+          "query": "{\n  \"finalizado\": {\n    $ne: true\n  }\n}",
+          "skip": "0",
+          "sort": "{\n  \"timeReceived\": 1\n}",
+          "unique": true
+        },
+        "stepName": "Find - ctrl-arq-recebidos-sro-v3",
+        "type": "connector"
+      },
+      {
+        "id": "e7ccdc21-cddb-42f5-b321-12b9f3f03ccd",
+        "name": "for-each-connector",
+        "params": {
+          "failOnError": false,
+          "itemIdentifier": "",
+          "jsonPath": "$.data[*]",
+          "onException": "e7ccdc21-cddb-42f5-b321-12b9f3f03ccd-onExceptionTrack",
+          "onProcess": "e7ccdc21-cddb-42f5-b321-12b9f3f03ccd-onProcessTrack",
+          "parallel": false
+        },
+        "stepName": "For Each",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "json-generator-2",
+        "id": "276a868d-301a-49f7-85d0-fc36cfdedea1",
+        "name": "json-generator-connector",
+        "params": {
+          "failOnError": false,
+          "json": "{\n  \"success\": true,\n  \"message\": {{ CONCAT(\"Foram enviados \", message.total, \" arquivos para processamento.\") }}\n}"
+        },
+        "stepName": "Response",
+        "type": "connector"
+      }
+    ]
+  },
+  "folderId": "4c0bcf92-e7f1-4539-8667-c17df92e894a",
+  "hasAlert": null,
+  "id": "722f7305-766a-4f5d-8ac0-899904dd7064",
+  "inSpec": {},
+  "lastModified": 1771532160821,
+  "metadata": {
+    "componentsCount": 6,
+    "connectedOnFlowComponentsCount": 6,
+    "createdAt": 1771532160770,
+    "disconnectedFlowSpecs": [],
+    "hasMocks": false,
+    "hasTestCases": false,
+    "isUsingApiTrigger": false,
+    "isUsingMcpServerTrigger": false,
+    "mcpServerTriggerTools": [],
+    "restApiTriggerRoutes": [],
+    "stepsDocumentations": {
+      "trigger": ""
+    },
+    "suggestedComponentsIds": [],
+    "useDisconnectedFlowSpecs": true,
+    "usedComponents": {
+      "event-publisher-connector": 1,
+      "for-each-connector": 1,
+      "json-generator-connector": 3,
+      "log-connector": 1,
+      "object-store-connector": 1
+    }
+  },
+  "name": "srogo-reg-lista-arquivos-validados",
+  "observation": null,
+  "outSpec": {},
+  "parameterizedReplica": null,
+  "previewName": "1126cb17-0215-4f54-9936-b231729c1e48.jpg",
+  "previewURL": null,
+  "projectId": "3336e950-3c4d-4ef2-8027-e4c0b859e664",
+  "projectName": "SRO v3 - Registradora",
+  "realm": {
+    "cluster": "digibee-production-1",
+    "companyName": "Demo",
+    "description": "Demo",
+    "extraLicensesForUsageLimit": 0,
+    "id": "d23315e7-0136-4515-a645-d9e5809d6d7e",
+    "legalRegion": "BR",
+    "licenseModel": "CONSUMPTION_BASED_MODEL",
+    "licenseTotal": 100,
+    "licenseTotalWithExtraLicenses": 100,
+    "name": "demo",
+    "oldPermissionRevocationDate": 1657827058329,
+    "oldPermissionRevoked": true
+  },
+  "scopes": null,
+  "security": false,
+  "thumbnailName": null,
+  "thumbnailURL": null,
+  "triggerCategory": "Scheduling",
+  "triggerSpec": {
+    "allowRedelivery": false,
+    "concurrentScheduling": false,
+    "cronExpression": "0 */5 * ? * *",
+    "name": "5min-scheduler",
+    "retries": 0,
+    "timeout": 300000,
+    "type": "scheduler"
+  },
+  "versionMajor": 1,
+  "versionMinor": 0
+}

@@ -1,0 +1,174 @@
+{
+  "alert": null,
+  "apiExposed": false,
+  "canvasVersion": 2,
+  "configurations": [
+    {
+      "cooldownPeriod": 60,
+      "id": "9fc3c717-7958-4c83-96d1-9a8cc46ec3ce",
+      "versionMajor": 1,
+      "versionMinor": 0
+    },
+    {
+      "cooldownPeriod": null,
+      "id": "9443eddc-3384-4b03-9f3b-677ea32c6ae3",
+      "versionMajor": 1,
+      "versionMinor": 0
+    },
+    {
+      "cooldownPeriod": 60,
+      "id": "99259663-7aa1-4d82-b0f4-4022aa4bd02b",
+      "versionMajor": 1,
+      "versionMinor": 0
+    },
+    {
+      "cooldownPeriod": null,
+      "id": "6194412c-b573-4f04-9028-7c33d8acfdbc",
+      "versionMajor": 1,
+      "versionMinor": 0
+    },
+    {
+      "cooldownPeriod": 60,
+      "id": "f31a4ddc-9ae5-48dc-a185-c557cb441968",
+      "versionMajor": 1,
+      "versionMinor": 0
+    },
+    {
+      "cooldownPeriod": null,
+      "id": "6fb8aae2-2e7e-4ac6-9e3f-7f9537d452b7",
+      "versionMajor": 1,
+      "versionMinor": 0
+    }
+  ],
+  "counters": {
+    "capsules": 0,
+    "steps": 3,
+    "subFlows": 0
+  },
+  "dependencies": null,
+  "description": "Pipeline que gera relatorio de protocolo e retorno, e envia por email em formato PDF.",
+  "disabled": false,
+  "draft": false,
+  "flowSpec": {
+    "start": [
+      {
+        "doubleBracesAlias": "js-script-1",
+        "id": "8ac0c501-58ee-47d0-aa89-11d1f69edd26",
+        "name": "script-connector",
+        "params": {
+          "code": "/**\n * ============================================================\n * SROGo — Relatórios HTML SIMPLES (lista) — JS puro — Digibee\n * Entrada: variável \"body\"\n * Saída: string HTML bem simples (ideal para PDF)\n *\n * Use:\n *   const html = buildProtocolReportHTML_Simple(body);  return { html };\n *   const html = buildRecordsReportHTML_Simple(body);   return { html };\n *\n * Esperado no body (ajuste se necessário):\n *   - Protocolo: body.protocolo  (objeto ou string JSON)  [ou body direto]\n *   - Retorno  : body.retorno    (objeto ou string JSON)  [ou body direto]\n * ============================================================\n */\n\n/* =========================\n   1) PROTOCOLO — LISTA\n   ========================= */\nfunction buildProtocolReportHTML_Simple(body) {\n  const raw = (body \u0026\u0026 (body.protocolo ?? body)) ?? {};\n  const proto = normalizeProtocol(parseMaybeJson(raw));\n\n  const lines = [];\n  lines.push(item(\"Relatório\", \"SROGo — Protocolo\"));\n  lines.push(item(\"nome\", proto.nome || \"—\"));\n  lines.push(item(\"status\", proto.status || \"—\"));\n  lines.push(item(\"data_hora_recebimento\", proto.data_hora_recebimento || \"—\"));\n  lines.push(item(\"data_hora_geracao_protocolo\", proto.data_hora_geracao_protocolo || \"—\"));\n  lines.push(item(\"total_erros\", String(proto.erros.length)));\n\n  if (proto.erros.length \u003e 0) {\n    lines.push(`\u003cli\u003e\u003cstrong\u003eerros\u003c/strong\u003e\u003cul\u003e${proto.erros.map((e, i) =\u003e\n      `\u003cli\u003e\u003cstrong\u003e${i + 1}\u003c/strong\u003e — codigo: \u003cspan class=\"mono\"\u003e${esc(e.codigo)}\u003c/span\u003e — mensagem: ${esc(e.mensagem)}\u003c/li\u003e`\n    ).join(\"\")}\u003c/ul\u003e\u003c/li\u003e`);\n  } else {\n    lines.push(`\u003cli\u003e\u003cstrong\u003eerros\u003c/strong\u003e: nenhum\u003c/li\u003e`);\n  }\n\n  if (proto._parse_error) {\n    lines.push(`\u003cli\u003e\u003cstrong\u003e_parse_error\u003c/strong\u003e: true\u003c/li\u003e`);\n    if (proto._raw) lines.push(`\u003cli\u003e\u003cstrong\u003e_raw\u003c/strong\u003e: \u003cspan class=\"mono\"\u003e${esc(proto._raw)}\u003c/span\u003e\u003c/li\u003e`);\n  }\n\n  lines.push(item(\"gerado_em\", new Date().toISOString()));\n\n  return wrapSimpleHtml(\"SROGo — Protocolo\", `\u003cul\u003e${lines.join(\"\")}\u003c/ul\u003e`);\n\n  // ===== helpers =====\n  function parseMaybeJson(x) {\n    if (x == null) return {};\n    if (typeof x === \"object\") return x;\n    const s = String(x).trim();\n    if (!s) return {};\n    try { return JSON.parse(s); }\n    catch (e) { return { _parse_error: true, _raw: s, _err: String(e \u0026\u0026 e.message ? e.message : e) }; }\n  }\n\n  function normalizeProtocol(obj) {\n    const o = (obj \u0026\u0026 typeof obj === \"object\") ? obj : {};\n    const erros = Array.isArray(o.erros) ? o.erros : [];\n    return {\n      nome: safeStr(o.nome),\n      status: safeStr(o.status),\n      data_hora_recebimento: safeStr(o.data_hora_recebimento),\n      data_hora_geracao_protocolo: safeStr(o.data_hora_geracao_protocolo),\n      erros: erros.map(e =\u003e ({\n        codigo: (e \u0026\u0026 e.codigo != null) ? String(e.codigo) : \"\",\n        mensagem: (e \u0026\u0026 e.mensagem != null) ? String(e.mensagem) : \"\"\n      })),\n      _parse_error: o._parse_error === true,\n      _raw: safeStr(o._raw)\n    };\n  }\n\n  function safeStr(v) { return (v == null) ? \"\" : String(v); }\n  function item(k, v) { return `\u003cli\u003e\u003cstrong\u003e${esc(k)}\u003c/strong\u003e: ${esc(v)}\u003c/li\u003e`; }\n\n  function wrapSimpleHtml(title, bodyHtml) {\n    return `\u003c!doctype html\u003e\n\u003chtml lang=\"pt-BR\"\u003e\n\u003chead\u003e\n\u003cmeta charset=\"utf-8\" /\u003e\n\u003cmeta name=\"viewport\" content=\"width=device-width,initial-scale=1\" /\u003e\n\u003ctitle\u003e${esc(title)}\u003c/title\u003e\n\u003cstyle\u003e\n  body{font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.35;margin:16px;color:#111}\n  h1{font-size:14px;margin:0 0 10px}\n  ul{margin:0 0 10px 18px;padding:0}\n  li{margin:4px 0}\n  .mono{font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\",\"Courier New\", monospace;}\n\u003c/style\u003e\n\u003c/head\u003e\n\u003cbody\u003e\n\u003ch1\u003e${esc(title)}\u003c/h1\u003e\n${bodyHtml}\n\u003c/body\u003e\n\u003c/html\u003e`;\n  }\n\n  function esc(s){\n    return String(s ?? \"\")\n      .replaceAll(\"\u0026\",\"\u0026amp;\")\n      .replaceAll(\"\u003c\",\"\u0026lt;\")\n      .replaceAll(\"\u003e\",\"\u0026gt;\")\n      .replaceAll('\"',\"\u0026quot;\")\n      .replaceAll(\"'\",\"\u0026#039;\");\n  }\n}\n\n/* =========================\n   2) REGISTROS (RETORNO) — LISTA\n   ========================= */\nfunction buildRecordsReportHTML_Simple(body) {\n  const raw = (body \u0026\u0026 (body.retorno ?? body)) ?? {};\n  const ret = normalizeReturn(parseMaybeJson(raw));\n\n  const stats = computeStats(ret.registros);\n\n  const head = `\n\u003cul\u003e\n  \u003cli\u003e\u003cstrong\u003eRelatório\u003c/strong\u003e: SROGo — Retorno (Registros)\u003c/li\u003e\n  \u003cli\u003e\u003cstrong\u003eid_lote\u003c/strong\u003e: \u003cspan class=\"mono\"\u003e${esc(ret.id_lote || \"—\")}\u003c/span\u003e\u003c/li\u003e\n  \u003cli\u003e\u003cstrong\u003etotal_registros\u003c/strong\u003e: ${stats.total}\u003c/li\u003e\n  \u003cli\u003e\u003cstrong\u003eregistrados\u003c/strong\u003e: ${stats.registrados}\u003c/li\u003e\n  \u003cli\u003e\u003cstrong\u003erecusados\u003c/strong\u003e: ${stats.recusados}\u003c/li\u003e\n  \u003cli\u003e\u003cstrong\u003ecom_erro (qualquer)\u003c/strong\u003e: ${stats.comErro}\u003c/li\u003e\n  \u003cli\u003e\u003cstrong\u003egerado_em\u003c/strong\u003e: \u003cspan class=\"mono\"\u003e${esc(new Date().toISOString())}\u003c/span\u003e\u003c/li\u003e\n\u003c/ul\u003e`;\n\n  const regsHtml = ret.registros.length === 0\n    ? `\u003cp\u003eNenhum registro no retorno.\u003c/p\u003e`\n    : `\u003col\u003e${ret.registros.map((r, i) =\u003e recordItem(r, i)).join(\"\")}\u003c/ol\u003e`;\n\n  const parseWarn = ret._parse_error\n    ? `\u003cp\u003e\u003cstrong\u003e_parse_error\u003c/strong\u003e: true\u003c/p\u003e\u003cp\u003e\u003cstrong\u003e_raw\u003c/strong\u003e: \u003cspan class=\"mono\"\u003e${esc(ret._raw || \"\")}\u003c/span\u003e\u003c/p\u003e`\n    : \"\";\n\n  return wrapSimpleHtml(\"SROGo — Retorno (Registros)\", `${head}${parseWarn}${regsHtml}`);\n\n  // ===== helpers =====\n  function parseMaybeJson(x) {\n    if (x == null) return {};\n    if (typeof x === \"object\") return x;\n    const s = String(x).trim();\n    if (!s) return {};\n    try { return JSON.parse(s); }\n    catch (e) { return { _parse_error: true, _raw: s, _err: String(e \u0026\u0026 e.message ? e.message : e) }; }\n  }\n\n  function normalizeReturn(obj) {\n    const o = (obj \u0026\u0026 typeof obj === \"object\") ? obj : {};\n    const registros = Array.isArray(o.registros) ? o.registros : [];\n    return {\n      id_lote: safeStr(o.id_lote),\n      registros: registros.map(r =\u003e normalizeRegistro(r)),\n      _parse_error: o._parse_error === true,\n      _raw: safeStr(o._raw)\n    };\n  }\n\n  function normalizeRegistro(r) {\n    const o = (r \u0026\u0026 typeof r === \"object\") ? r : {};\n    const errosBlocos = Array.isArray(o.erros) ? o.erros : [];\n    return {\n      uuid: safeStr(o.uuid),\n      codigo_seguradora: safeStr(o.codigo_seguradora),\n      apolice_codigo: safeStr(o.apolice_codigo),\n      certificado_codigo: safeStr(o.certificado_codigo),\n      data_inicio: safeStr(o.data_inicio),\n      data_termino: safeStr(o.data_termino),\n      data_registro: safeStr(o.data_registro),\n      situacao_registro: safeStr(o.situacao_registro),\n      retificacao_registro: o.retificacao_registro === true,\n      erros: errosBlocos.map(b =\u003e ({\n        bloco: (b \u0026\u0026 b.bloco != null) ? String(b.bloco) : \"\",\n        campo: (b \u0026\u0026 b.campo != null) ? String(b.campo) : \"\",\n        erros: (b \u0026\u0026 Array.isArray(b.erros) ? b.erros : []).map(e =\u003e ({\n          codigo: (e \u0026\u0026 e.codigo != null) ? String(e.codigo) : \"\",\n          mensagem: (e \u0026\u0026 e.mensagem != null) ? String(e.mensagem) : \"\"\n        }))\n      }))\n    };\n  }\n\n  function classifySituacao(situacao) {\n    const s = safeStr(situacao).toLowerCase();\n    if (s.includes(\"recus\")) return \"RECUSADO\";\n    if (s.includes(\"registr\")) return \"REGISTRADO\";\n    return \"OUTROS\";\n  }\n\n  function hasAnyErrors(reg) {\n    return (reg.erros || []).some(b =\u003e (b.erros || []).length \u003e 0);\n  }\n\n  function computeStats(regs) {\n    const total = regs.length;\n    let registrados = 0, recusados = 0, comErro = 0;\n    for (const r of regs) {\n      const klass = classifySituacao(r.situacao_registro);\n      if (klass === \"REGISTRADO\") registrados++;\n      else if (klass === \"RECUSADO\") recusados++;\n      if (hasAnyErrors(r)) comErro++;\n    }\n    return { total, registrados, recusados, comErro };\n  }\n\n  function recordItem(r, idx) {\n    const klass = classifySituacao(r.situacao_registro);\n    const errCount = countLeafErrors(r);\n\n    const baseFields = `\n      \u003cul\u003e\n        \u003cli\u003e\u003cstrong\u003eindex\u003c/strong\u003e: ${idx + 1}\u003c/li\u003e\n        \u003cli\u003e\u003cstrong\u003esituacao_registro\u003c/strong\u003e: ${esc(r.situacao_registro || klass)}\u003c/li\u003e\n        \u003cli\u003e\u003cstrong\u003euuid\u003c/strong\u003e: \u003cspan class=\"mono\"\u003e${esc(r.uuid || \"—\")}\u003c/span\u003e\u003c/li\u003e\n        \u003cli\u003e\u003cstrong\u003ecodigo_seguradora\u003c/strong\u003e: \u003cspan class=\"mono\"\u003e${esc(r.codigo_seguradora || \"—\")}\u003c/span\u003e\u003c/li\u003e\n        \u003cli\u003e\u003cstrong\u003eapolice_codigo\u003c/strong\u003e: \u003cspan class=\"mono\"\u003e${esc(r.apolice_codigo || \"—\")}\u003c/span\u003e\u003c/li\u003e\n        \u003cli\u003e\u003cstrong\u003ecertificado_codigo\u003c/strong\u003e: \u003cspan class=\"mono\"\u003e${esc(r.certificado_codigo || \"—\")}\u003c/span\u003e\u003c/li\u003e\n        \u003cli\u003e\u003cstrong\u003edata_inicio\u003c/strong\u003e: ${esc(r.data_inicio || \"—\")}\u003c/li\u003e\n        \u003cli\u003e\u003cstrong\u003edata_termino\u003c/strong\u003e: ${esc(r.data_termino || \"—\")}\u003c/li\u003e\n        \u003cli\u003e\u003cstrong\u003edata_registro\u003c/strong\u003e: ${esc(r.data_registro || \"—\")}\u003c/li\u003e\n        \u003cli\u003e\u003cstrong\u003eretificacao_registro\u003c/strong\u003e: ${esc(String(r.retificacao_registro))}\u003c/li\u003e\n        \u003cli\u003e\u003cstrong\u003etotal_erros\u003c/strong\u003e: ${errCount}\u003c/li\u003e\n      \u003c/ul\u003e\n    `;\n\n    const errors = errCount === 0\n      ? `\u003cp\u003e\u003cstrong\u003eerros\u003c/strong\u003e: nenhum\u003c/p\u003e`\n      : `\u003cp\u003e\u003cstrong\u003eerros\u003c/strong\u003e:\u003c/p\u003e${errorsList(r)}`;\n\n    return `\u003cli\u003e${baseFields}${errors}\u003c/li\u003e`;\n  }\n\n  function countLeafErrors(reg) {\n    let n = 0;\n    (reg.erros || []).forEach(b =\u003e { n += (b.erros || []).length; });\n    return n;\n  }\n\n  function errorsList(reg) {\n    const blocks = (reg.erros || []).filter(b =\u003e (b.erros || []).length \u003e 0);\n    if (blocks.length === 0) return `\u003cul\u003e\u003cli\u003enenhum\u003c/li\u003e\u003c/ul\u003e`;\n\n    return `\u003cul\u003e${blocks.map(b =\u003e `\n      \u003cli\u003e\n        \u003cstrong\u003ebloco\u003c/strong\u003e: ${esc(b.bloco || \"—\")} — \u003cstrong\u003ecampo\u003c/strong\u003e: ${esc(b.campo || \"—\")}\n        \u003cul\u003e\n          ${(b.erros || []).map(e =\u003e `\n            \u003cli\u003e\u003cstrong\u003ecodigo\u003c/strong\u003e: \u003cspan class=\"mono\"\u003e${esc(e.codigo || \"—\")}\u003c/span\u003e — \u003cstrong\u003emensagem\u003c/strong\u003e: ${esc(e.mensagem || \"\")}\u003c/li\u003e\n          `).join(\"\")}\n        \u003c/ul\u003e\n      \u003c/li\u003e\n    `).join(\"\")}\u003c/ul\u003e`;\n  }\n\n  function safeStr(v) { return (v == null) ? \"\" : String(v); }\n\n  function wrapSimpleHtml(title, bodyHtml) {\n    return `\u003c!doctype html\u003e\n\u003chtml lang=\"pt-BR\"\u003e\n\u003chead\u003e\n\u003cmeta charset=\"utf-8\" /\u003e\n\u003cmeta name=\"viewport\" content=\"width=device-width,initial-scale=1\" /\u003e\n\u003ctitle\u003e${esc(title)}\u003c/title\u003e\n\u003cstyle\u003e\n  body{font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.35;margin:16px;color:#111}\n  h1{font-size:14px;margin:0 0 10px}\n  ul{margin:0 0 10px 18px;padding:0}\n  ol{margin:0 0 10px 18px;padding:0}\n  li{margin:4px 0}\n  p{margin:6px 0}\n  .mono{font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\",\"Courier New\", monospace;}\n\u003c/style\u003e\n\u003c/head\u003e\n\u003cbody\u003e\n\u003ch1\u003e${esc(title)}\u003c/h1\u003e\n${bodyHtml}\n\u003c/body\u003e\n\u003c/html\u003e`;\n  }\n\n  function esc(s){\n    return String(s ?? \"\")\n      .replaceAll(\"\u0026\",\"\u0026amp;\")\n      .replaceAll(\"\u003c\",\"\u0026lt;\")\n      .replaceAll(\"\u003e\",\"\u0026gt;\")\n      .replaceAll('\"',\"\u0026quot;\")\n      .replaceAll(\"'\",\"\u0026#039;\");\n  }\n}\n\n let html = \"\";\n if (body.protocolo) {\n   html = buildProtocolReportHTML_Simple(body);\n } else {\n   html = buildRecordsReportHTML_Simple(body);\n }\n return output = html;\n",
+          "timeout": 10000,
+          "useExperimentalRuntime": true
+        },
+        "stepName": "Cria html",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "html-to-pdf-1",
+        "id": "7eef0ef4-a1f2-4b4c-85b2-79dc49b7d712",
+        "name": "html-to-pdf-connector",
+        "params": {
+          "body": "{{message.output}}",
+          "customPermissions": false,
+          "failOnError": false,
+          "fileName": "file.pdf",
+          "password": "",
+          "securedPdf": false
+        },
+        "stepName": "Converte html para pdf",
+        "type": "connector"
+      },
+      {
+        "accountLabel": "zoho-mail-demo-dgb-se",
+        "doubleBracesAlias": "email-v2-2",
+        "id": "0757e9c7-c2e8-4f3d-91d4-1342cb4bb22b",
+        "name": "email-connector-v2",
+        "params": {
+          "attachmentRawMode": false,
+          "attachments": "[{\"attachment\":\"file.pdf\",\"type\":\"ATTACHMENT\"}]",
+          "bcc": "",
+          "body": "\u003chtml\u003e\n\t\u003cbody\u003e\n      Olá!\u003cbr\u003e\u003cbr\u003eSegue relatório do arquivo enviado.\n\t\u003c/body\u003e\n\u003c/html\u003e",
+          "cc": "",
+          "charset": "UTF-8",
+          "failOnError": false,
+          "forceTLS1_2": false,
+          "from": "mail.demo.dgb@zohomail.com",
+          "isAuth": true,
+          "isOverSSL": true,
+          "isOverTLS": false,
+          "smtpHost": "smtp.zoho.com",
+          "smtpPort": "465",
+          "socketPort": "Example: ${subject}",
+          "subject": "{{CONCAT(\"SROGo — Relatório - \", NOW(), \" - Com Anexo\")}}",
+          "to": "waslley.souza@digibee.com"
+        },
+        "stepName": "Envia email com anexo",
+        "type": "connector"
+      }
+    ]
+  },
+  "folderId": "4c0bcf92-e7f1-4539-8667-c17df92e894a",
+  "hasAlert": null,
+  "id": "7c3a10d6-42bd-4d90-8d7a-4465aa1199de",
+  "inSpec": {},
+  "lastModified": 1771536499141,
+  "metadata": {
+    "componentsCount": 3,
+    "connectedOnFlowComponentsCount": 3,
+    "createdAt": 1771536499086,
+    "disconnectedFlowSpecs": [],
+    "hasMocks": false,
+    "hasTestCases": false,
+    "isUsingApiTrigger": false,
+    "isUsingMcpServerTrigger": false,
+    "mcpServerTriggerTools": [],
+    "restApiTriggerRoutes": [],
+    "stepsDocumentations": {
+      "trigger": ""
+    },
+    "suggestedComponentsIds": [],
+    "useDisconnectedFlowSpecs": true,
+    "usedComponents": {
+      "email-connector-v2": 1,
+      "html-to-pdf-connector": 1,
+      "script-connector": 1
+    }
+  },
+  "name": "srogo-reg-gera-relatorio",
+  "observation": null,
+  "outSpec": {},
+  "parameterizedReplica": null,
+  "previewName": "3f827342-683d-4da6-b2c4-3e1d6378ed74.jpg",
+  "previewURL": null,
+  "projectId": "3336e950-3c4d-4ef2-8027-e4c0b859e664",
+  "projectName": "SRO v3 - Registradora",
+  "realm": {
+    "cluster": "digibee-production-1",
+    "companyName": "Demo",
+    "description": "Demo",
+    "extraLicensesForUsageLimit": 0,
+    "id": "d23315e7-0136-4515-a645-d9e5809d6d7e",
+    "legalRegion": "BR",
+    "licenseModel": "CONSUMPTION_BASED_MODEL",
+    "licenseTotal": 100,
+    "licenseTotalWithExtraLicenses": 100,
+    "name": "demo",
+    "oldPermissionRevocationDate": 1657827058329,
+    "oldPermissionRevoked": true
+  },
+  "scopes": null,
+  "security": false,
+  "thumbnailName": null,
+  "thumbnailURL": null,
+  "triggerCategory": "Messaging and Events",
+  "triggerSpec": {
+    "allowRedelivery": false,
+    "eventName": "srogo-reg-gera-relatorio",
+    "expiration": 600000,
+    "name": "event",
+    "timeout": 30000,
+    "type": "event"
+  },
+  "versionMajor": 1,
+  "versionMinor": 0
+}

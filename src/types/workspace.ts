@@ -4,6 +4,14 @@ import type {
   PipelineJson,
 } from './pipeline';
 
+export type ManualEdgeSnapshot = {
+  id: string;
+  source: string;
+  target: string;
+  sourceHandle?: string | null;
+  targetHandle?: string | null;
+};
+
 export type WorkspaceSnapshot = {
   version: 1;
   pipelines: PipelineJson[];
@@ -15,5 +23,6 @@ export type WorkspaceSnapshot = {
     selectedEnvironment: string;
   };
   selectedNodeId: string | null;
+  manualEdges: ManualEdgeSnapshot[];
   exportedAt: string;
 };

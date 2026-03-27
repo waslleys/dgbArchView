@@ -1,0 +1,300 @@
+{
+  "alert": null,
+  "apiExposed": false,
+  "canvasVersion": 2,
+  "configurations": [
+    {
+      "cooldownPeriod": 60,
+      "id": "1737712e-9228-475b-a27f-6e5f4422f39f",
+      "versionMajor": 1,
+      "versionMinor": 1
+    },
+    {
+      "cooldownPeriod": null,
+      "id": "e7422e6c-fe76-4aa4-805a-92db37c8c7bf",
+      "versionMajor": 1,
+      "versionMinor": 1
+    },
+    {
+      "cooldownPeriod": 60,
+      "id": "223b2c0c-4a7b-4530-8fa2-3b399f0d959b",
+      "versionMajor": 1,
+      "versionMinor": 1
+    },
+    {
+      "cooldownPeriod": null,
+      "id": "9772b81d-2170-41e2-9892-c8a4abf6aedd",
+      "versionMajor": 1,
+      "versionMinor": 1
+    },
+    {
+      "cooldownPeriod": 60,
+      "id": "5cb229a9-9af7-40ba-bf50-72b7ddd4ed63",
+      "versionMajor": 1,
+      "versionMinor": 1
+    },
+    {
+      "cooldownPeriod": null,
+      "id": "c9dd4d76-30ad-42eb-b303-e3ec37e9feb3",
+      "versionMajor": 1,
+      "versionMinor": 1
+    }
+  ],
+  "counters": {
+    "capsules": 0,
+    "steps": 2,
+    "subFlows": 1
+  },
+  "dependencies": null,
+  "description": "2. Pipeline que executa após a carga de dados dos leiautes e faz o trabalho de dividir os registros dos lotes para serem processados de forma paralela.",
+  "disabled": false,
+  "draft": false,
+  "flowSpec": {
+    "fe1122ba-5c3c-40b9-89ac-0445c8bff1e4-onExceptionTrack": [
+      {
+        "id": "c800ce05-817c-4531-9b90-4c6369a9a4fe",
+        "name": "throw-error-connector",
+        "params": {
+          "customErrorEnabled": false,
+          "errorCode": 500,
+          "errorMessage": "Error occurred."
+        },
+        "stepName": "Throw Error",
+        "type": "connector"
+      }
+    ],
+    "fe1122ba-5c3c-40b9-89ac-0445c8bff1e4-onProcessTrack": [
+      {
+        "__documentation__": "",
+        "doubleBracesAlias": "event-publisher-1",
+        "id": "3939f371-a89c-4663-b932-7530d96fcbcb",
+        "name": "event-publisher-connector",
+        "params": {
+          "body": "{\n  \"lote_id\": {{trigger.lote_id}},\n  \"registro_id\": {{message.id}}\n}",
+          "eventName": "srov3-sup-processador-evento",
+          "showSendEventLog": false,
+          "stopOnError": false
+        },
+        "stepName": "Publicar Evento",
+        "type": "connector"
+      },
+      {
+        "__documentation__": "",
+        "doubleBracesAlias": "json-generator-4",
+        "id": "cfcf7d75-7044-441f-a99b-b1134a2ec259",
+        "name": "json-generator-connector",
+        "params": {
+          "failOnError": false,
+          "json": "{\"success\":true}"
+        },
+        "stepName": "Gerar Resposta",
+        "type": "connector"
+      }
+    ],
+    "start": [
+      {
+        "__documentation__": "",
+        "accountLabel": "mysql-2",
+        "accountLabels": {},
+        "doubleBracesAlias": "buscar-ids-registros-1",
+        "dynamicAccountNames": {},
+        "id": "b5543f8f-97e4-4284-80e2-8c29ad0ca306",
+        "name": "db-connector-v2",
+        "params": {
+          "accountType": "basic",
+          "batch": false,
+          "blobAsFile": false,
+          "charset": "UTF-8",
+          "clobAsFile": false,
+          "columnFromLabel": false,
+          "connectionProperties": "{}",
+          "connectionTestQuery": "",
+          "customDbPool": false,
+          "dbPoolByActualConsumers": false,
+          "dbPoolIdleTimeout": "600000",
+          "dbPoolMaxLifeTime": "1800000",
+          "dbPoolMinimumIdle": "10",
+          "exclusiveDbPool": false,
+          "failOnError": false,
+          "items": "{}",
+          "keepConnection": true,
+          "operation": "QUERY",
+          "rawSql": false,
+          "rollbackOnError": false,
+          "sql": "SELECT id \nFROM srov3_registros\nWHERE lote_id = {{trigger.lote_id}}",
+          "typeProperties": "[]",
+          "url": "jdbc:mysql://35.223.175.97/db-training",
+          "useDynamicAccount": false
+        },
+        "stepName": "Buscar IDs Registros",
+        "type": "connector"
+      },
+      {
+        "__documentation__": "",
+        "id": "fe1122ba-5c3c-40b9-89ac-0445c8bff1e4",
+        "name": "for-each-connector",
+        "params": {
+          "advanced": false,
+          "failOnError": false,
+          "itemIdentifier": "id",
+          "jsonPath": "$.data",
+          "onException": "fe1122ba-5c3c-40b9-89ac-0445c8bff1e4-onExceptionTrack",
+          "onProcess": "fe1122ba-5c3c-40b9-89ac-0445c8bff1e4-onProcessTrack",
+          "parallel": true
+        },
+        "stepName": "Processar Registros",
+        "type": "connector"
+      },
+      {
+        "__documentation__": "",
+        "accountLabel": "mysql-2",
+        "accountLabels": {},
+        "doubleBracesAlias": "atualizar-lote-1",
+        "dynamicAccountNames": {},
+        "id": "a695c7c9-4250-4387-a7fc-881accac57f3",
+        "name": "db-connector-v2",
+        "params": {
+          "accountType": "basic",
+          "batch": false,
+          "blobAsFile": false,
+          "charset": "UTF-8",
+          "clobAsFile": false,
+          "columnFromLabel": false,
+          "connectionProperties": "{}",
+          "connectionTestQuery": "",
+          "customDbPool": false,
+          "dbPoolByActualConsumers": false,
+          "dbPoolIdleTimeout": "600000",
+          "dbPoolMaxLifeTime": "1800000",
+          "dbPoolMinimumIdle": "10",
+          "exclusiveDbPool": false,
+          "failOnError": false,
+          "items": "{}",
+          "keepConnection": true,
+          "operation": "QUERY",
+          "rawSql": false,
+          "rollbackOnError": false,
+          "sql": "UPDATE srov3_lotes\nSET \n  etapa = \"validação\",\n  validacao_data = CONVERT_TZ(NOW(6), 'SYSTEM', '-03:00')\nWHERE id = {{trigger.lote_id}};",
+          "typeProperties": "[]",
+          "url": "jdbc:mysql://35.223.175.97/db-training",
+          "useDynamicAccount": false
+        },
+        "stepName": "Atualizar Lote",
+        "type": "connector"
+      },
+      {
+        "__documentation__": "",
+        "accountLabel": "mysql-2",
+        "accountLabels": {},
+        "doubleBracesAlias": "atualizar-lote-2",
+        "dynamicAccountNames": {},
+        "id": "9e9e36e9-400a-449c-8f3a-1feb8814e952",
+        "name": "db-connector-v2",
+        "params": {
+          "accountType": "basic",
+          "batch": false,
+          "blobAsFile": false,
+          "charset": "UTF-8",
+          "clobAsFile": false,
+          "columnFromLabel": false,
+          "connectionProperties": "{}",
+          "connectionTestQuery": "",
+          "customDbPool": false,
+          "dbPoolByActualConsumers": false,
+          "dbPoolIdleTimeout": "600000",
+          "dbPoolMaxLifeTime": "1800000",
+          "dbPoolMinimumIdle": "10",
+          "exclusiveDbPool": false,
+          "failOnError": false,
+          "items": "{}",
+          "keepConnection": true,
+          "operation": "QUERY",
+          "rawSql": false,
+          "rollbackOnError": false,
+          "sql": "UPDATE srov3_registros\nSET \n  etapa = \"validação\"\nWHERE lote_id = {{trigger.lote_id}};",
+          "typeProperties": "[]",
+          "url": "jdbc:mysql://35.223.175.97/db-training",
+          "useDynamicAccount": false
+        },
+        "stepName": "Atualizar Registros",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "json-generator-3",
+        "id": "63c5ec34-3b52-4d74-9caa-15e5f7b55238",
+        "name": "json-generator-connector",
+        "params": {
+          "failOnError": false,
+          "json": "{\n  \"success\": true\n}"
+        },
+        "stepName": "Gerar Resposta",
+        "type": "connector"
+      }
+    ]
+  },
+  "hasAlert": null,
+  "id": "244fd086-8d3b-4bfd-bbea-94676b514f22",
+  "inSpec": {},
+  "lastModified": 1771721815135,
+  "metadata": {
+    "componentsCount": 8,
+    "connectedOnFlowComponentsCount": 8,
+    "createdAt": 1761848007534,
+    "disconnectedFlowSpecs": [],
+    "hasMocks": false,
+    "hasTestCases": false,
+    "isUsingApiTrigger": false,
+    "isUsingMcpServerTrigger": false,
+    "mcpServerTriggerTools": [],
+    "restApiTriggerRoutes": [],
+    "stepsDocumentations": {
+      "trigger": ""
+    },
+    "suggestedComponentsIds": [],
+    "useDisconnectedFlowSpecs": true,
+    "usedComponents": {
+      "db-connector-v2": 7,
+      "event-publisher-connector": 1,
+      "for-each-connector": 1,
+      "json-generator-connector": 3,
+      "throw-error-connector": 1
+    }
+  },
+  "name": "srov3-sup-gerador-evento",
+  "observation": null,
+  "outSpec": {},
+  "parameterizedReplica": null,
+  "previewName": "f9e152f4-c053-47f3-af06-aae982113175.jpg",
+  "previewURL": null,
+  "projectId": "3444da12-f603-49a6-9cc6-dea5d7a77b38",
+  "projectName": "SROv3 - Supervisionada",
+  "realm": {
+    "cluster": "digibee-production-1",
+    "companyName": "Demo",
+    "description": "Demo",
+    "extraLicensesForUsageLimit": 0,
+    "id": "d23315e7-0136-4515-a645-d9e5809d6d7e",
+    "legalRegion": "BR",
+    "licenseModel": "CONSUMPTION_BASED_MODEL",
+    "licenseTotal": 100,
+    "licenseTotalWithExtraLicenses": 100,
+    "name": "demo",
+    "oldPermissionRevocationDate": 1657827058329,
+    "oldPermissionRevoked": true
+  },
+  "scopes": null,
+  "security": false,
+  "thumbnailName": null,
+  "thumbnailURL": null,
+  "triggerCategory": "Messaging and Events",
+  "triggerSpec": {
+    "allowRedelivery": false,
+    "eventName": "srov3-sup-gerador-evento",
+    "expiration": "600000",
+    "name": "event",
+    "timeout": "600000",
+    "type": "event"
+  },
+  "versionMajor": 1,
+  "versionMinor": 1
+}

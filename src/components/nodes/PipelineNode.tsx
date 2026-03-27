@@ -1,152 +1,129 @@
-import React from 'react';
+import React, { useContext } from 'react';
 import { Handle, Position } from 'reactflow';
 import type { NodeProps } from 'reactflow';
 import type { PipelineNodeData } from '../../types/pipeline';
 import { CapabilityIcon } from './CapabilityIcon';
+import { ThemeContext } from '../../theme';
 
-export const PipelineNode: React.FC<NodeProps<PipelineNodeData>> = ({
-  data,
-  selected,
-}) => {
+const TRIGGER_COLORS: Record<string, string> = {
+  api: '#2980b9',
+  scheduler: '#e67e22',
+  event: '#8e44ad',
+};
+
+function getTriggerColor(triggerType?: string): string {
+  if (!triggerType) return '#7f79bf';
+  const lower = triggerType.toLowerCase();
+  if (lower.includes('api') || lower.includes('http')) return TRIGGER_COLORS.api;
+  if (lower.includes('scheduler') || lower.includes('cron')) return TRIGGER_COLORS.scheduler;
+  if (lower.includes('event')) return TRIGGER_COLORS.event;
+  return '#7f79bf';
+}
+
+function getTriggerInitial(triggerType?: string): string {
+  if (!triggerType) return 'P';
+  const lower = triggerType.toLowerCase();
+  if (lower.includes('api') || lower.includes('http')) return 'A';
+  if (lower.includes('scheduler') || lower.includes('cron')) return 'S';
+  if (lower.includes('event')) return 'E';
+  return 'P';
+}
+
+export const PipelineNode: React.FC<NodeProps<PipelineNodeData>> = ({ data }) => {
+  const { theme } = useContext(ThemeContext);
+  const selected = data.selected as boolean | undefined;
   const label = data.label || data.pipeline;
   const triggerType = data.triggerType;
-  const triggerEvent = data.triggerEvent;
   const capabilities = data.capabilities ?? [];
-  const deployments = data.deployments ?? [];
+  const dimmed = data.dimmed ?? false;
 
-  const triggerText =
-    triggerType || triggerEvent
-      ? [triggerType, triggerEvent].filter(Boolean).join(' • ')
-      : undefined;
-
-  const triggerBadgeText = triggerType?.toLowerCase().includes('api')
-    ? '(API)'
-    : triggerType || 'PIPE';
+  const triggerColor = getTriggerColor(triggerType);
+  const triggerInitial = getTriggerInitial(triggerType);
 
   return (
     <div
       style={{
         position: 'relative',
-        width: 250,
-        minHeight: 130,
-        borderRadius: 18,
-        border: selected ? '2px solid #1f6feb' : '1.5px solid #3d3b6e',
-        background: selected ? '#e7eefc' : '#dcd8eb',
+        width: 180,
+        minHeight: 70,
+        borderRadius: 14,
+        border: selected
+          ? `2px solid ${theme.cardSelectedBorder}`
+          : `1.5px solid ${theme.cardBorder}`,
+        background: selected ? theme.cardSelectedBg : theme.cardBg,
         boxShadow: selected
-          ? '0 0 0 4px rgba(31,111,235,0.15)'
-          : '2px 3px 0 rgba(0,0,0,0.12)',
-        padding: '12px 12px 38px 12px',
-        color: '#1a1a1a',
+          ? `0 0 0 4px ${theme.isDark ? 'rgba(77,158,247,0.18)' : 'rgba(31,111,235,0.15)'}`
+          : '2px 3px 0 rgba(0,0,0,0.10)',
+        padding: capabilities.length > 0 ? '10px 10px 32px 10px' : '10px',
+        color: theme.textPrimary,
         fontSize: 11,
         transition: 'all 0.15s ease',
+        opacity: dimmed ? 0.2 : 1,
+        borderLeft: `4px solid ${triggerColor}`,
       }}
     >
       <Handle
         type="target"
         position={Position.Left}
-        style={{ background: '#2e4e68', width: 8, height: 8 }}
+        style={{ background: '#2e4e68', width: 7, height: 7 }}
       />
-
       <Handle
         type="source"
         position={Position.Right}
-        style={{ background: '#2e4e68', width: 8, height: 8 }}
+        style={{ background: '#2e4e68', width: 7, height: 7 }}
       />
 
-      <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 8 }}>
+      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 6 }}>
+        {/* Trigger initial badge */}
         <div
+          title={triggerType ?? 'Pipeline'}
           style={{
-            minWidth: 56,
-            minHeight: 34,
-            padding: '4px 8px',
-            borderRadius: 2,
-            background: '#7f79bf',
+            flexShrink: 0,
+            width: 20,
+            height: 20,
+            borderRadius: 4,
+            background: triggerColor,
             color: '#fff',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            fontSize: 10,
+            fontSize: 11,
             fontWeight: 700,
-            textAlign: 'center',
+            marginTop: 1,
           }}
         >
-          {triggerBadgeText}
+          {triggerInitial}
+        </div>
+
+        {/* Pipeline name */}
+        <div
+          title={label}
+          style={{
+            flex: 1,
+            fontSize: 12,
+            fontWeight: 500,
+            lineHeight: 1.3,
+            color: theme.textPrimary,
+            overflow: 'hidden',
+            display: '-webkit-box',
+            WebkitLineClamp: 3,
+            WebkitBoxOrient: 'vertical',
+          }}
+        >
+          {label}
         </div>
       </div>
-
-      <div
-        style={{
-          textAlign: 'center',
-          fontWeight: 400,
-          fontSize: 20,
-          lineHeight: 1.05,
-          color: '#1f1f1f',
-          wordBreak: 'break-word',
-        }}
-      >
-        {label}
-      </div>
-
-      {triggerText && (
-        <div
-          style={{
-            textAlign: 'center',
-            marginTop: 6,
-            fontSize: 10,
-            color: '#333',
-            lineHeight: 1.25,
-            wordBreak: 'break-word',
-          }}
-        >
-          {triggerText}
-        </div>
-      )}
-
-      {deployments.length > 0 && (
-        <div
-          style={{
-            marginTop: 8,
-            paddingTop: 8,
-            borderTop: '1px solid rgba(0,0,0,0.1)',
-            display: 'grid',
-            gap: 6,
-          }}
-        >
-          {deployments.map((dep, idx) => (
-            <div
-              key={`${dep.environmentName ?? 'env'}-${idx}`}
-              style={{
-                background: 'rgba(255,255,255,0.5)',
-                borderRadius: 8,
-                padding: '6px 8px',
-                fontSize: 10,
-                lineHeight: 1.3,
-              }}
-            >
-              <div>
-                <b>Ambiente:</b> {dep.environmentName || '-'}
-              </div>
-              <div>
-                <b>Config:</b> {dep.name || '-'}
-              </div>
-              <div>
-                <b>Replicas:</b> {dep.minReplica ?? '-'} / {dep.maxReplica ?? '-'}
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
 
       {capabilities.length > 0 && (
         <div
           style={{
             position: 'absolute',
-            left: 12,
-            bottom: 8,
+            left: 10,
+            bottom: 6,
             display: 'flex',
-            gap: 6,
+            gap: 4,
             flexWrap: 'wrap',
-            maxWidth: 'calc(100% - 24px)',
+            maxWidth: 'calc(100% - 20px)',
           }}
         >
           {capabilities.map((capability) => (

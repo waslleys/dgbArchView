@@ -1,0 +1,524 @@
+{
+  "alert": null,
+  "apiExposed": false,
+  "canvasVersion": 2,
+  "configurations": [
+    {
+      "cooldownPeriod": 60,
+      "id": "7c831cdd-147f-4314-a632-2adecdf52b22",
+      "versionMajor": 1,
+      "versionMinor": 1
+    },
+    {
+      "cooldownPeriod": null,
+      "id": "3202f561-2e04-4c0e-a339-71b887f4d957",
+      "versionMajor": 1,
+      "versionMinor": 1
+    },
+    {
+      "cooldownPeriod": 60,
+      "id": "83b74509-b3b5-42c7-9528-e8cbab1e2834",
+      "versionMajor": 1,
+      "versionMinor": 1
+    },
+    {
+      "cooldownPeriod": null,
+      "id": "c409f6cf-6e8e-48e7-9b5e-382007ac705b",
+      "versionMajor": 1,
+      "versionMinor": 1
+    },
+    {
+      "cooldownPeriod": 60,
+      "id": "7e7c52bb-16c3-4538-81cb-b525e5146eeb",
+      "versionMajor": 1,
+      "versionMinor": 1
+    },
+    {
+      "cooldownPeriod": null,
+      "id": "8fbf4994-809c-4e3e-993d-12caab7f532e",
+      "versionMajor": 1,
+      "versionMinor": 1
+    }
+  ],
+  "counters": {
+    "capsules": 0,
+    "steps": 3,
+    "subFlows": 1
+  },
+  "dependencies": null,
+  "description": "2. Valida estrutura e lê arquivos do SFTP. Direciona para o evento do layout de processamento. \nSROGo v1.10 (evt-leitura-arq-xxxxx-sro-v3)",
+  "disabled": false,
+  "draft": false,
+  "flowSpec": {
+    "1d54cd85-36b1-4db5-9f77-75d46dc5a678-onExceptionTrack": [
+      {
+        "id": "e4c9a9ef-bbf2-4411-861d-6cfc999655a3",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "WARN",
+          "message": "onException - Stream JSON {{ message.$ }}"
+        },
+        "stepName": "onException - Stream JSON",
+        "type": "connector"
+      },
+      {
+        "id": "27606391-38ff-4561-8e2c-d5533e177f2d",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "WARN",
+          "message": "[TODO]: Notification mechanism"
+        },
+        "stepName": "[TODO]: Notification mechanism",
+        "type": "connector"
+      },
+      {
+        "id": "539c9630-aecc-4fe4-914d-51cf6a204f1d",
+        "name": "throw-error-connector",
+        "params": {
+          "customError": "{{ message.$ }}",
+          "customErrorEnabled": true
+        },
+        "stepName": "Throw Error",
+        "type": "connector"
+      }
+    ],
+    "1d54cd85-36b1-4db5-9f77-75d46dc5a678-onProcessTrack": [
+      {
+        "doubleBracesAlias": "session-management-3",
+        "fields": [
+          "file",
+          "seq"
+        ],
+        "id": "ed8db142-1a3c-4b60-8d05-93f2dc0f8f33",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Get file e seq",
+        "type": "session-management"
+      },
+      {
+        "doubleBracesAlias": "event-publisher-1",
+        "id": "5f051829-e749-4ced-b02e-5632d5f27410",
+        "name": "event-publisher-connector",
+        "params": {
+          "body": "{\n  \"file\": {{ message.file }},\n  \"data\": {{ TOJSON(message.data) }},\n  \"seq\": {{ SUM(message.seq, 1) }},\n  \"metadata\": {\n    \"pipelineName\": {{ metadata.pipeline.name }},\n    \"executionKey\": {{ metadata.execution.key }}\n  }\n}",
+          "eventName": "srogo-reg-valida-arquivo-{{ message.file.layout }}",
+          "showSendEventLog": false,
+          "stopOnError": false
+        },
+        "stepName": "srogo-reg-valida-arquivo-[layout]",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "json-generator-1",
+        "id": "b0488c28-c610-4bc4-9307-52c710e34fb9",
+        "name": "json-generator-connector",
+        "params": {
+          "failOnError": false,
+          "json": "{\n  \"success\": true,\n  \"seq\": {{ SUM(message.seq, 1) }}\n}"
+        },
+        "stepName": "Success true",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "session-management-8",
+        "fields": [
+          "seq"
+        ],
+        "id": "6e947cdc-61c5-4a10-8a7d-2e0a57d5896b",
+        "name": "",
+        "operation": "PUT",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Put seq",
+        "type": "session-management"
+      }
+    ],
+    "Download realizado (1)": [
+      {
+        "id": "19780f31-38d9-425b-b3d0-3251bcd59a97",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "INFO",
+          "message": "Download realizado {{ message.$ }}"
+        },
+        "stepName": "Download realizado",
+        "type": "connector"
+      }
+    ],
+    "Erro no download (1)": [
+      {
+        "id": "73377e45-4b47-48ed-8cd2-7b7ab8020bea",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "ERROR",
+          "message": "Erro no download {{ message.$ }}"
+        },
+        "stepName": "Erro no download",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "session-management-2",
+        "fields": [
+          "file"
+        ],
+        "id": "d7cd7bac-73fe-468a-a016-20aadb992786",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Get file",
+        "type": "session-management"
+      },
+      {
+        "id": "9570fcf2-06ab-45ae-9502-eba934cdc2e9",
+        "name": "throw-error-connector",
+        "params": {
+          "customError": "{\n  \"error\": {\n    \"message\": \"Erro ao realizar download\",\n    \"payload\": {{ message.$ }},\n    \"file\": {{ message.file }}\n  }\n}",
+          "customErrorEnabled": true
+        },
+        "stepName": "Throw Error",
+        "type": "connector"
+      }
+    ],
+    "Erro no stream (1)": [
+      {
+        "id": "753586e0-74ef-4d10-80d9-565bd20a1cf8",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "INFO",
+          "message": "Houve um erro no processamento da página {{ message.$ }}"
+        },
+        "stepName": "Houve um erro no processamento da página",
+        "type": "connector"
+      },
+      {
+        "id": "6991af01-a912-42c5-b34c-fa374e685f87",
+        "name": "throw-error-connector",
+        "params": {
+          "customError": "{\n  \"success\": false,\n  \"message\": \"Houveram erros no processamento desta página. Analise os logs para mais detalhes\"\n}",
+          "customErrorEnabled": true
+        },
+        "stepName": "Throw Error",
+        "type": "connector"
+      }
+    ],
+    "Finalizou paginação (1)": [
+      {
+        "id": "3e1c77e6-6e7b-4228-b986-8e8f46e284db",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "INFO",
+          "message": "Finalizando paginação {{ message.$ }}"
+        },
+        "stepName": "Finalizando paginação",
+        "type": "connector"
+      },
+      {
+        "accountLabel": "dgb-internal-object-store-account",
+        "doubleBracesAlias": "object-store-1",
+        "id": "01f60e34-bffd-49f8-9dec-3ea03f3fe6e3",
+        "name": "object-store-connector",
+        "params": {
+          "document": "{\n  $set: {\n    \"total-count\": {{ IF( EQUALTO(TOSTRING(step.input.page), \"1\"), message.total, SUM(message.total, MULTIPLY(message.limit, SUBTRACT(step.input.page, 1)))) }}\n  }\n}",
+          "failOnError": false,
+          "isolated": false,
+          "objectId": "{{ message.file.name }}-{{ message.file.client }}",
+          "objectStore": "ctrl-arq-recebidos-sro-v3",
+          "operation": "UPDATE",
+          "unique": true,
+          "upsert": false
+        },
+        "stepName": "Update total-count ctrl-arq-recebidos-sro-v3",
+        "type": "connector"
+      },
+      {
+        "id": "1a5b7fe7-1140-444d-8de5-afff98ce63b9",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "INFO",
+          "message": "Update ctrl-arq-recebidos-sro-v3 {{ message.$ }}"
+        },
+        "stepName": "Update ctrl-arq-recebidos-sro-v3",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "session-management-7",
+        "fields": [
+          "total"
+        ],
+        "id": "38fabfd5-4927-4483-bb67-2e693c94854a",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Get total",
+        "type": "session-management"
+      },
+      {
+        "doubleBracesAlias": "json-generator-3",
+        "id": "d014f0f7-56c1-44e1-831f-09f91612e7a3",
+        "name": "json-generator-connector",
+        "params": {
+          "failOnError": false,
+          "json": "{\n  \"success\": true,\n  \"message\": \"Finalizou leitura do arquivo\",\n  \"total\": {{ message.total }}\n}"
+        },
+        "stepName": "Response",
+        "type": "connector"
+      }
+    ],
+    "b94a5c7e-35df-4585-94d8-69eeef5e01fa-onExceptionTrack": [
+      {
+        "id": "e6f63f49-79ab-4509-9540-25c0adc479b4",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "WARN",
+          "message": "onException - Download file {{ message.$ }}"
+        },
+        "stepName": "onException - Download file",
+        "type": "connector"
+      },
+      {
+        "id": "34830877-7069-4859-9d18-6fcbdea04cb2",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "WARN",
+          "message": "[TODO]: Notification mechanism"
+        },
+        "stepName": "[TODO]: Notification mechanism",
+        "type": "connector"
+      },
+      {
+        "id": "53f405e2-253e-459f-8a2e-0ca30585364b",
+        "name": "throw-error-connector",
+        "params": {
+          "customError": "{{ message.$ }}",
+          "customErrorEnabled": true
+        },
+        "stepName": "Throw Error",
+        "type": "connector"
+      }
+    ],
+    "b94a5c7e-35df-4585-94d8-69eeef5e01fa-onProcessTrack": [
+      {
+        "doubleBracesAlias": "digibee-storage-1",
+        "id": "d9622b8c-1770-48cf-9d74-d9f203325b57",
+        "name": "digibee-storage-connector",
+        "params": {
+          "failOnError": false,
+          "fileName": "{{ message.file.name }}",
+          "operation": "download",
+          "pageSize": "",
+          "pageToken": "",
+          "remoteDirectory": "{{ CONCAT(\"srogo/clientes/\", message.file.client, \"/processando\") }}",
+          "remoteFileName": "{{ message.file.name }}",
+          "showFileLink": false
+        },
+        "stepName": "Download file",
+        "type": "connector"
+      },
+      {
+        "id": "10cc5f4a-aa4b-4c98-9f30-ff2787758e37",
+        "name": "",
+        "otherwise": "Erro no download (1)",
+        "stepName": "Choice",
+        "type": "choice",
+        "when": [
+          {
+            "jsonPath": "$.[?(@.success == true)]",
+            "target": "Download realizado (1)"
+          }
+        ]
+      }
+    ],
+    "start": [
+      {
+        "doubleBracesAlias": "input",
+        "id": "939ecc1f-627a-4995-9c88-8b09a862c750",
+        "name": "jslt-connector",
+        "params": {
+          "failOnError": false,
+          "jsltExpr": "{\n  \"page\": get-key(., \"page\", 1),\n  \"seq\": 0,\n  *: .\n}",
+          "payload": "{{ message.$ }}",
+          "rawMode": false
+        },
+        "stepName": "Define limit e seq",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "session-management-1",
+        "fields": [
+          "file",
+          "seq"
+        ],
+        "id": "0a2b1c7a-8ace-4ddd-8423-f0c02090d6bd",
+        "name": "",
+        "operation": "PUT",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Put file, seq",
+        "type": "session-management"
+      },
+      {
+        "id": "b94a5c7e-35df-4585-94d8-69eeef5e01fa",
+        "name": "block-execution-connector",
+        "params": {
+          "onException": "b94a5c7e-35df-4585-94d8-69eeef5e01fa-onExceptionTrack",
+          "onProcess": "b94a5c7e-35df-4585-94d8-69eeef5e01fa-onProcessTrack"
+        },
+        "stepName": "Download file",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "session-management-5",
+        "fields": [
+          "file"
+        ],
+        "id": "0c2431ca-c546-4f68-ad6b-b1ee880f20e5",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Get file",
+        "type": "session-management"
+      },
+      {
+        "doubleBracesAlias": "stream",
+        "id": "1d54cd85-36b1-4db5-9f77-75d46dc5a678",
+        "name": "stream-json-file-reader-connector",
+        "params": {
+          "failOnError": false,
+          "fileName": "{{ message.file.name }}",
+          "itemIdentifier": "data",
+          "jsonPath": "$.*[*]",
+          "onException": "1d54cd85-36b1-4db5-9f77-75d46dc5a678-onExceptionTrack",
+          "onProcess": "1d54cd85-36b1-4db5-9f77-75d46dc5a678-onProcessTrack",
+          "parallel": false
+        },
+        "stepName": "Stream JSON File Reader",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "session-management-6",
+        "fields": [
+          "total"
+        ],
+        "id": "206fc3ba-089d-435f-b0d0-02b33cc7ff4c",
+        "name": "",
+        "operation": "PUT",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Put total",
+        "type": "session-management"
+      },
+      {
+        "doubleBracesAlias": "session-management-4",
+        "fields": [
+          "file",
+          "seq"
+        ],
+        "id": "9f11d43f-910a-4932-993d-17f8b53044a8",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Get file, seq",
+        "type": "session-management"
+      },
+      {
+        "id": "e8e8f3e0-44ff-4b41-93e9-446ddb191376",
+        "name": "",
+        "otherwise": "Erro no stream (1)",
+        "stepName": "Choice",
+        "type": "choice",
+        "when": [
+          {
+            "jsonPath": "$[?(@.total == @.success)]",
+            "target": "Finalizou paginação (1)"
+          }
+        ]
+      }
+    ]
+  },
+  "folderId": "4c0bcf92-e7f1-4539-8667-c17df92e894a",
+  "hasAlert": null,
+  "id": "3e879943-5aed-48d6-baad-5ec22e8031fa",
+  "inSpec": {},
+  "lastModified": 1771603222033,
+  "metadata": {
+    "componentsCount": 31,
+    "connectedOnFlowComponentsCount": 31,
+    "createdAt": 1771528687847,
+    "disconnectedFlowSpecs": [],
+    "hasMocks": true,
+    "hasTestCases": false,
+    "isUsingApiTrigger": false,
+    "isUsingMcpServerTrigger": false,
+    "mcpServerTriggerTools": [],
+    "restApiTriggerRoutes": [],
+    "stepsDocumentations": {
+      "trigger": ""
+    },
+    "suggestedComponentsIds": [],
+    "useDisconnectedFlowSpecs": true,
+    "usedComponents": {
+      "block-execution-connector": 1,
+      "choice": 3,
+      "digibee-storage-connector": 1,
+      "event-publisher-connector": 1,
+      "jslt-connector": 1,
+      "json-generator-connector": 3,
+      "log-connector": 511,
+      "object-store-connector": 1,
+      "session-management": 255,
+      "stream-json-file-reader-connector": 1,
+      "throw-error-connector": 15
+    }
+  },
+  "name": "srogo-reg-leitura-arquivo",
+  "observation": null,
+  "outSpec": {},
+  "parameterizedReplica": null,
+  "previewName": "8620ff1b-6bf9-4a96-a81b-9c13423437c8.jpg",
+  "previewURL": null,
+  "projectId": "3336e950-3c4d-4ef2-8027-e4c0b859e664",
+  "projectName": "SRO v3 - Registradora",
+  "realm": {
+    "cluster": "digibee-production-1",
+    "companyName": "Demo",
+    "description": "Demo",
+    "extraLicensesForUsageLimit": 0,
+    "id": "d23315e7-0136-4515-a645-d9e5809d6d7e",
+    "legalRegion": "BR",
+    "licenseModel": "CONSUMPTION_BASED_MODEL",
+    "licenseTotal": 100,
+    "licenseTotalWithExtraLicenses": 100,
+    "name": "demo",
+    "oldPermissionRevocationDate": 1657827058329,
+    "oldPermissionRevoked": true
+  },
+  "scopes": null,
+  "security": false,
+  "thumbnailName": null,
+  "thumbnailURL": null,
+  "triggerCategory": "Messaging and Events",
+  "triggerSpec": {
+    "allowRedelivery": false,
+    "eventName": "srogo-reg-leitura-arquivo",
+    "expiration": "21564000",
+    "name": "event",
+    "timeout": "900000",
+    "type": "event"
+  },
+  "versionMajor": 1,
+  "versionMinor": 1
+}

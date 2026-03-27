@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useContext } from 'react';
 import type { PipelineCapability } from '../../types/pipeline';
+import { ThemeContext } from '../../theme';
 
 type Props = {
   searchText: string;
@@ -24,12 +25,23 @@ export const FilterBar: React.FC<Props> = ({
   environmentOptions,
   resultCount,
 }) => {
+  const { theme } = useContext(ThemeContext);
+
+  const selectStyle: React.CSSProperties = {
+    border: `1px solid ${theme.border}`,
+    borderRadius: 8,
+    padding: '8px 10px',
+    fontSize: 13,
+    background: theme.inputBg,
+    color: theme.textPrimary,
+  };
+
   return (
     <div
       style={{
         padding: '10px 12px',
-        borderBottom: '1px solid #ddd',
-        background: '#fff',
+        borderBottom: `1px solid ${theme.border}`,
+        background: theme.elevatedBg,
         display: 'flex',
         alignItems: 'center',
         gap: 12,
@@ -44,63 +56,30 @@ export const FilterBar: React.FC<Props> = ({
         style={{
           minWidth: 280,
           flex: '1 1 280px',
-          border: '1px solid #ccc',
+          border: `1px solid ${theme.border}`,
           borderRadius: 8,
           padding: '8px 10px',
           fontSize: 13,
+          background: theme.inputBg,
+          color: theme.textPrimary,
         }}
       />
 
-      <select
-        value={selectedCapability}
-        onChange={(e) =>
-          onSelectedCapabilityChange(
-            e.target.value as PipelineCapability | 'all'
-          )
-        }
-        style={{
-          border: '1px solid #ccc',
-          borderRadius: 8,
-          padding: '8px 10px',
-          fontSize: 13,
-          background: '#fff',
-        }}
-      >
+      <select value={selectedCapability} onChange={(e) => onSelectedCapabilityChange(e.target.value as PipelineCapability | 'all')} style={selectStyle}>
         <option value="all">Todas as capabilities</option>
         {capabilityOptions.map((capability) => (
-          <option key={capability} value={capability}>
-            {capability}
-          </option>
+          <option key={capability} value={capability}>{capability}</option>
         ))}
       </select>
 
-      <select
-        value={selectedEnvironment}
-        onChange={(e) => onSelectedEnvironmentChange(e.target.value)}
-        style={{
-          border: '1px solid #ccc',
-          borderRadius: 8,
-          padding: '8px 10px',
-          fontSize: 13,
-          background: '#fff',
-        }}
-      >
+      <select value={selectedEnvironment} onChange={(e) => onSelectedEnvironmentChange(e.target.value)} style={selectStyle}>
         <option value="all">Todos os ambientes</option>
         {environmentOptions.map((environment) => (
-          <option key={environment} value={environment}>
-            {environment}
-          </option>
+          <option key={environment} value={environment}>{environment}</option>
         ))}
       </select>
 
-      <div
-        style={{
-          marginLeft: 'auto',
-          fontSize: 12,
-          color: '#555',
-          whiteSpace: 'nowrap',
-        }}
-      >
+      <div style={{ marginLeft: 'auto', fontSize: 12, color: theme.textMuted, whiteSpace: 'nowrap' }}>
         {resultCount} pipeline(s)
       </div>
     </div>

@@ -1,0 +1,422 @@
+{
+  "alert": null,
+  "apiExposed": false,
+  "canvasVersion": 2,
+  "configurations": [
+    {
+      "cooldownPeriod": 60,
+      "id": "7e999c44-6506-4c54-b6dd-ce053728971d",
+      "versionMajor": 1,
+      "versionMinor": 3
+    },
+    {
+      "cooldownPeriod": null,
+      "id": "72c43ecb-55ba-4e0d-b988-8c9052753800",
+      "versionMajor": 1,
+      "versionMinor": 3
+    },
+    {
+      "cooldownPeriod": 60,
+      "id": "cc534d23-86ca-43b6-b83a-6b5773299bd4",
+      "versionMajor": 1,
+      "versionMinor": 3
+    },
+    {
+      "cooldownPeriod": null,
+      "id": "8b8705fd-fe8e-4950-907b-610e3f3f66da",
+      "versionMajor": 1,
+      "versionMinor": 3
+    },
+    {
+      "cooldownPeriod": 60,
+      "id": "05076bfb-6fc0-40ab-8fc2-fc26913f9aec",
+      "versionMajor": 1,
+      "versionMinor": 3
+    },
+    {
+      "cooldownPeriod": null,
+      "id": "88e46d19-9fc4-495c-b851-f3ffbf6abb35",
+      "versionMajor": 1,
+      "versionMinor": 3
+    }
+  ],
+  "counters": {
+    "capsules": 0,
+    "steps": 2,
+    "subFlows": 1
+  },
+  "dependencies": null,
+  "description": "6. Pipeline que faz a busca do retorno da recepção do arquivo enviado para a registradora.",
+  "disabled": false,
+  "draft": false,
+  "flowSpec": {
+    "e9bd2617-5090-4e03-8700-1554159d5e12-onExceptionTrack": [
+      {
+        "id": "fcc87cd7-086f-49d2-a2c0-367a24b665f0",
+        "name": "throw-error-connector",
+        "params": {
+          "customErrorEnabled": false,
+          "errorCode": 500,
+          "errorMessage": "Error occurred."
+        },
+        "stepName": "Throw Error",
+        "type": "connector"
+      }
+    ],
+    "e9bd2617-5090-4e03-8700-1554159d5e12-onProcessTrack": [
+      {
+        "doubleBracesAlias": "formata-json-1",
+        "id": "6f67def8-6494-4ef2-b74c-3a01d43637ca",
+        "name": "json-generator-connector",
+        "params": {
+          "failOnError": false,
+          "json": "{\n  \"json\": {{message.$}}\n}"
+        },
+        "stepName": "Formata JSON",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "session-management-1",
+        "fields": [
+          "filename"
+        ],
+        "id": "01958730-7688-478a-90ba-bcfc04e7d36f",
+        "operation": "GET",
+        "scoped": true,
+        "sessionType": "LOCAL",
+        "stepName": "Session Management",
+        "type": "session-management"
+      },
+      {
+        "accountLabel": "mysql-2",
+        "accountLabels": {},
+        "doubleBracesAlias": "atualiza-registros-1",
+        "dynamicAccountNames": {},
+        "id": "10aaa777-02aa-4a92-bad0-e24295069fbd",
+        "name": "db-connector-v2",
+        "params": {
+          "accountType": "basic",
+          "batch": false,
+          "blobAsFile": false,
+          "clobAsFile": false,
+          "columnFromLabel": false,
+          "connectionProperties": "{}",
+          "connectionTestQuery": "",
+          "customDbPool": false,
+          "dbPoolByActualConsumers": false,
+          "dbPoolIdleTimeout": "600000",
+          "dbPoolMaxLifeTime": "1800000",
+          "dbPoolMinimumIdle": "10",
+          "exclusiveDbPool": false,
+          "failOnError": false,
+          "keepConnection": true,
+          "operation": "QUERY",
+          "rawSql": false,
+          "sql": "UPDATE srov3_registros\nSET \n  etapa = \"retorno\",\n  status = {{IF(EQUALTO(LOWERCASE(message.json.situacao_registro), \"recusado\"), \"erro\", \"finalizado\")}},\n  retorno_data = CONVERT_TZ(NOW(6), 'SYSTEM', '-03:00'),\n  retorno_json = {{message.json}}\nWHERE \n  lote_id = (SELECT id FROM srov3_lotes WHERE envio_filename = {{message.filename}})\n  AND JSON_EXTRACT(carregamento_json, \"$.codigo_seguradora\") = {{message.json.codigo_seguradora}}\n  AND JSON_EXTRACT(carregamento_json, \"$.apolice_codigo\") = {{message.json.apolice_codigo}};",
+          "typeProperties": "[]",
+          "url": "jdbc:mysql://35.223.175.97/db-training",
+          "useDynamicAccount": false
+        },
+        "stepName": "Atualiza Registros",
+        "type": "connector"
+      }
+    ],
+    "ff133d98-f47b-42b8-9ed9-d3e489e24f05-onExceptionTrack": [
+      {
+        "id": "6b5232d4-1754-4993-99a3-6bf4b48369cb",
+        "name": "throw-error-connector",
+        "params": {
+          "customErrorEnabled": false,
+          "errorCode": 500,
+          "errorMessage": "Error occurred."
+        },
+        "stepName": "Throw Error",
+        "type": "connector"
+      }
+    ],
+    "ff133d98-f47b-42b8-9ed9-d3e489e24f05-onProcessTrack": [
+      {
+        "doubleBracesAlias": "salva-dados-sessao-1",
+        "fields": [
+          "name"
+        ],
+        "id": "1193860f-eadb-4e9a-9cae-07ba73e04a88",
+        "operation": "PUT",
+        "scoped": true,
+        "sessionType": "LOCAL",
+        "stepName": "Salva Dados Sessão",
+        "type": "session-management"
+      },
+      {
+        "__documentation__": "",
+        "doubleBracesAlias": "busca-retorno-3",
+        "id": "62d30b25-3005-4baf-adc0-f20b3ef41269",
+        "name": "digibee-storage-connector",
+        "params": {
+          "failOnError": false,
+          "fileName": "{{message.name}}",
+          "operation": "download",
+          "pageSize": "",
+          "pageToken": "",
+          "remoteDirectory": "",
+          "remoteFileName": "{{message.name}}",
+          "showFileLink": false
+        },
+        "stepName": "Busca Retorno",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "abre-arquivo-1",
+        "id": "f286625b-9449-4f26-828a-cfc5ee1bf842",
+        "name": "file-reader-connector",
+        "params": {
+          "charset": "UTF-8",
+          "checkFileSize": false,
+          "failOnError": false,
+          "fileName": "{{message.fileName}}",
+          "isBinary": false,
+          "maxSizeFile": "1048576",
+          "readAsSingleString": true
+        },
+        "stepName": "Abre Arquivo",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "formata-retorno-1",
+        "id": "7b77d640-90d5-4eb2-a7c1-06fdded59d2f",
+        "name": "json-generator-connector",
+        "params": {
+          "failOnError": false,
+          "json": "{\n  \"filename\": {{ GETELEMENTAT(SPLIT(REPLACE(message.fileName, \"_RET.json\", \".zip\"), \"retornos/\" ), 1) }},\n  \"status\": \"finalizado\",\n  \"json\": {{TOJSON(message.data[0])}}\n}"
+        },
+        "stepName": "Formata Retorno",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "salva-dados-sessao-2",
+        "fields": [
+          "filename",
+          "json"
+        ],
+        "id": "7aab6280-0a4c-4ed0-9ba7-58a496a21033",
+        "operation": "PUT",
+        "scoped": true,
+        "sessionType": "LOCAL",
+        "stepName": "Salva Dados Sessão",
+        "type": "session-management"
+      },
+      {
+        "accountLabel": "mysql-2",
+        "accountLabels": {},
+        "doubleBracesAlias": "db-v2-2",
+        "dynamicAccountNames": {},
+        "id": "74d754d1-62c0-408a-acd6-abe88a12d201",
+        "name": "db-connector-v2",
+        "params": {
+          "accountType": "basic",
+          "batch": false,
+          "blobAsFile": false,
+          "clobAsFile": false,
+          "columnFromLabel": false,
+          "connectionProperties": "{}",
+          "connectionTestQuery": "",
+          "customDbPool": false,
+          "dbPoolByActualConsumers": false,
+          "dbPoolIdleTimeout": "600000",
+          "dbPoolMaxLifeTime": "1800000",
+          "dbPoolMinimumIdle": "10",
+          "exclusiveDbPool": false,
+          "failOnError": false,
+          "keepConnection": true,
+          "operation": "QUERY",
+          "rawSql": false,
+          "sql": "UPDATE srov3_lotes\nSET\n  etapa = \"retorno\",\n  retorno_data = CONVERT_TZ(NOW(6), 'SYSTEM', '-03:00'),\n  retorno_json = {{message.json}},\n  status = {{message.status}}\nWHERE\n  envio_filename = {{message.filename}};",
+          "typeProperties": "[]",
+          "url": "jdbc:mysql://35.223.175.97/db-training",
+          "useDynamicAccount": false
+        },
+        "stepName": "Atualiza Lote",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "busca-dados-sessao-3",
+        "fields": [
+          "json"
+        ],
+        "id": "2d83d291-30ad-43d8-bcc0-30cbedeeed71",
+        "operation": "GET",
+        "scoped": true,
+        "sessionType": "LOCAL",
+        "stepName": "Busca Dados Sessão",
+        "type": "session-management"
+      },
+      {
+        "id": "e9bd2617-5090-4e03-8700-1554159d5e12",
+        "name": "for-each-connector",
+        "params": {
+          "failOnError": false,
+          "itemIdentifier": "",
+          "jsonPath": "$.json.registros",
+          "onException": "e9bd2617-5090-4e03-8700-1554159d5e12-onExceptionTrack",
+          "onProcess": "e9bd2617-5090-4e03-8700-1554159d5e12-onProcessTrack",
+          "parallel": false
+        },
+        "stepName": "Processa Registros",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "busca-dados-sessao-2",
+        "fields": [
+          "name"
+        ],
+        "id": "8a73b25e-01e6-4416-b4e2-d0038376021f",
+        "operation": "GET",
+        "scoped": true,
+        "sessionType": "LOCAL",
+        "stepName": "Busca Dados Sessão",
+        "type": "session-management"
+      },
+      {
+        "__documentation__": "",
+        "doubleBracesAlias": "remove-retorno-1",
+        "id": "2af66ada-5275-4445-b224-f4ab52b0482e",
+        "name": "digibee-storage-connector",
+        "params": {
+          "failOnError": false,
+          "operation": "delete",
+          "pageSize": "",
+          "pageToken": "",
+          "remoteDirectory": "",
+          "remoteFileName": "{{message.name}}",
+          "showFileLink": false
+        },
+        "stepName": "Remove Retorno",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "json-generator-2",
+        "id": "bf6b264a-3619-4cb6-8df5-6ecc99c3ffeb",
+        "name": "json-generator-connector",
+        "params": {
+          "failOnError": false,
+          "json": "{\"success\":true}"
+        },
+        "stepName": "Gera Resposta",
+        "type": "connector"
+      }
+    ],
+    "start": [
+      {
+        "__documentation__": "",
+        "doubleBracesAlias": "busca-retornos-1",
+        "id": "9f99bac9-5a81-42dc-9576-7f5f07056858",
+        "name": "digibee-storage-connector",
+        "params": {
+          "failOnError": false,
+          "fileName": "",
+          "operation": "list",
+          "pageSize": "",
+          "pageToken": "",
+          "remoteDirectory": "srogo/clientes/digibee/retornos",
+          "showFileLink": false
+        },
+        "stepName": "Busca Retornos",
+        "type": "connector"
+      },
+      {
+        "id": "ff133d98-f47b-42b8-9ed9-d3e489e24f05",
+        "name": "for-each-connector",
+        "params": {
+          "advanced": false,
+          "failOnError": false,
+          "itemIdentifier": "name",
+          "jsonPath": "$.content",
+          "onException": "ff133d98-f47b-42b8-9ed9-d3e489e24f05-onExceptionTrack",
+          "onProcess": "ff133d98-f47b-42b8-9ed9-d3e489e24f05-onProcessTrack",
+          "parallel": false
+        },
+        "stepName": "Processa Retornos",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "gera-resposta-1",
+        "id": "47f782d5-0c80-4a87-a82d-d64b5e107d0a",
+        "name": "json-generator-connector",
+        "params": {
+          "failOnError": false,
+          "json": "{\"success\": true}"
+        },
+        "stepName": "Gera Resposta",
+        "type": "connector"
+      }
+    ]
+  },
+  "hasAlert": null,
+  "id": "165fb758-305b-4c87-b2d3-8373ea232664",
+  "inSpec": {},
+  "lastModified": 1771539824251,
+  "metadata": {
+    "componentsCount": 19,
+    "connectedOnFlowComponentsCount": 19,
+    "createdAt": 1762811510822,
+    "disconnectedFlowSpecs": [],
+    "hasMocks": false,
+    "hasTestCases": false,
+    "isUsingApiTrigger": false,
+    "isUsingMcpServerTrigger": false,
+    "mcpServerTriggerTools": [],
+    "restApiTriggerRoutes": [],
+    "stepsDocumentations": {
+      "trigger": ""
+    },
+    "suggestedComponentsIds": [],
+    "useDisconnectedFlowSpecs": true,
+    "usedComponents": {
+      "db-connector-v2": 3,
+      "digibee-storage-connector": 7,
+      "file-reader-connector": 1,
+      "for-each-connector": 3,
+      "json-generator-connector": 15,
+      "session-management": 31,
+      "throw-error-connector": 3
+    }
+  },
+  "name": "srov3-sup-processa-retorno",
+  "observation": null,
+  "outSpec": {},
+  "parameterizedReplica": null,
+  "previewName": "2742026a-32a2-498d-b2c1-dad858314c3f.jpg",
+  "previewURL": null,
+  "projectId": "3444da12-f603-49a6-9cc6-dea5d7a77b38",
+  "projectName": "SROv3 - Supervisionada",
+  "realm": {
+    "cluster": "digibee-production-1",
+    "companyName": "Demo",
+    "description": "Demo",
+    "extraLicensesForUsageLimit": 0,
+    "id": "d23315e7-0136-4515-a645-d9e5809d6d7e",
+    "legalRegion": "BR",
+    "licenseModel": "CONSUMPTION_BASED_MODEL",
+    "licenseTotal": 100,
+    "licenseTotalWithExtraLicenses": 100,
+    "name": "demo",
+    "oldPermissionRevocationDate": 1657827058329,
+    "oldPermissionRevoked": true
+  },
+  "scopes": null,
+  "security": false,
+  "thumbnailName": null,
+  "thumbnailURL": null,
+  "triggerCategory": "Scheduling",
+  "triggerSpec": {
+    "allowRedelivery": false,
+    "concurrentScheduling": false,
+    "cronExpression": "0 */1 * ? * *",
+    "name": "5min-scheduler",
+    "retries": 0,
+    "timeout": 300000,
+    "type": "scheduler"
+  },
+  "versionMajor": 1,
+  "versionMinor": 3
+}

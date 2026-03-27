@@ -1,0 +1,788 @@
+{
+  "alert": null,
+  "apiExposed": false,
+  "canvasVersion": 2,
+  "configurations": [
+    {
+      "cooldownPeriod": 60,
+      "id": "8c2ab568-c01c-43bb-980a-dfcc0012cd20",
+      "versionMajor": 1,
+      "versionMinor": 0
+    },
+    {
+      "cooldownPeriod": null,
+      "id": "b4906921-761e-40eb-9a68-8743a69ce8d4",
+      "versionMajor": 1,
+      "versionMinor": 0
+    },
+    {
+      "cooldownPeriod": 60,
+      "id": "30463517-013a-4ddf-b58a-13c93187fe79",
+      "versionMajor": 1,
+      "versionMinor": 0
+    },
+    {
+      "cooldownPeriod": null,
+      "id": "02c22869-fa9b-4222-92eb-abf4f1db0384",
+      "versionMajor": 1,
+      "versionMinor": 0
+    },
+    {
+      "cooldownPeriod": 60,
+      "id": "dbba2a78-37c4-4dba-b607-cabf7628067a",
+      "versionMajor": 1,
+      "versionMinor": 0
+    },
+    {
+      "cooldownPeriod": null,
+      "id": "ae8ef750-9cc1-4b13-9bd3-51fb154dbf49",
+      "versionMajor": 1,
+      "versionMinor": 0
+    }
+  ],
+  "counters": {
+    "capsules": 0,
+    "steps": 8,
+    "subFlows": 1
+  },
+  "dependencies": null,
+  "description": "5. Pipeline multi instância que controla a paginação dos arquivos e envia para os eventos que montam e envia o arquivo para o bucket SUSEP e de retorno para os clientes. \nSROGo v1.15 (evt-ctrl-processamento-sro-v3-multi)",
+  "disabled": false,
+  "draft": false,
+  "flowSpec": {
+    "1465543c-5478-42d7-a8a9-c2e1ea2e80db-onProcessTrack": [
+      {
+        "id": "7daeccac-df50-46ac-af4c-ef6fc9d8382e",
+        "name": "",
+        "otherwise": "Não envia para a SUSEP ainda (3)",
+        "stepName": "Choice",
+        "type": "choice",
+        "when": [
+          {
+            "jsonPath": "$.[?(@.enviaSusep == true)]",
+            "target": "Envia evento de envio para a SUSEP (2)"
+          }
+        ]
+      }
+    ],
+    "664b42c1-ce63-4bd5-93a2-bc20000052d4-onProcessTrack": [
+      {
+        "doubleBracesAlias": "session-management-7",
+        "fields": [
+          "file"
+        ],
+        "id": "c4eab886-20ad-4de0-bfe9-69cdba0d2aaa",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Get file",
+        "type": "session-management"
+      },
+      {
+        "accountLabel": "dgb-internal-object-store-account",
+        "doubleBracesAlias": "object-store-3",
+        "id": "6be342fa-ea38-4377-86a8-4c791a321abb",
+        "name": "object-store-connector",
+        "params": {
+          "document": "{\n  $set: {\n    \"skip\": {{ message.file.skip }},\n    \"qt_sucesso\": {{ message.file.qt_sucesso }}\n  }\n}",
+          "failOnError": false,
+          "isolated": false,
+          "objectId": "{{ message.file.name }}-{{ message.file.client }}",
+          "objectStore": "ctrl-arq-recebidos-sro-v3",
+          "operation": "UPDATE",
+          "unique": true,
+          "upsert": false
+        },
+        "stepName": "Update - ctrl-arq-recebidos-sro-v3",
+        "type": "connector"
+      },
+      {
+        "id": "0a78dcc5-895a-4a5e-8438-4810882616c2",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "INFO",
+          "message": "Update - ctrl-arq-recebidos-sro-v3 {{ message.$ }}"
+        },
+        "stepName": "Update - ctrl-arq-recebidos-sro-v3",
+        "type": "connector"
+      }
+    ],
+    "6cff1f6b-6210-4d1a-9d3b-a98e476dd419-onProcessTrack": [
+      {
+        "id": "e0c74daa-d0c3-488f-9f39-e6044d913c73",
+        "name": "",
+        "otherwise": "Não é necessário enviar evt de montar arquivo SUSEP (5)",
+        "stepName": "Choice",
+        "type": "choice",
+        "when": [
+          {
+            "jsonPath": "$.[?(@.dadosSusep.length() \u003e 0)]",
+            "target": "Success - Envia evento de montagem de arquivo (5)"
+          }
+        ]
+      }
+    ],
+    "Arquivo definido (1)": [
+      {
+        "doubleBracesAlias": "jolt-v2-1",
+        "id": "31a85c1e-0f1b-44f0-a293-da7e04b97f52",
+        "name": "jolt-connector-v2",
+        "params": {
+          "exprReference": false,
+          "failOnError": false,
+          "joltExpr": "[\n  {\n    \"operation\": \"default\",\n    \"spec\": {\n      \"file\": {\n        \"skip\": 0\n      }\n    }\n  }\n]"
+        },
+        "stepName": "Set default file.skip e limit",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "session-management-3",
+        "fields": [
+          "file"
+        ],
+        "id": "4a5d39d9-ebdd-4382-a702-a801be089780",
+        "name": "",
+        "operation": "PUT",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Put file",
+        "type": "session-management"
+      },
+      {
+        "id": "bb7f96a0-896b-40a8-86a2-bb6af1a24915",
+        "name": "do-while-connector",
+        "params": {
+          "interruptLoopOnError": true,
+          "iteration": "30",
+          "onException": "bb7f96a0-896b-40a8-86a2-bb6af1a24915-onExceptionTrack",
+          "onProcess": "bb7f96a0-896b-40a8-86a2-bb6af1a24915-onProcessTrack",
+          "showLoopIndex": true,
+          "timeout": "800000"
+        },
+        "stepName": "Do While - Envia registros",
+        "type": "connector"
+      },
+      {
+        "id": "664b42c1-ce63-4bd5-93a2-bc20000052d4",
+        "name": "block-execution-connector",
+        "params": {
+          "onProcess": "664b42c1-ce63-4bd5-93a2-bc20000052d4-onProcessTrack"
+        },
+        "stepName": "Atualiza ctrl-arq-recebidos-sro-v3",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "session-management-8",
+        "fields": [
+          "file"
+        ],
+        "id": "31894e49-4d87-4329-af13-45154eae47c1",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Get file",
+        "type": "session-management"
+      },
+      {
+        "doubleBracesAlias": "json-generator-4",
+        "id": "0c6a904a-83a0-45ae-99dc-2cc2eabe98c4",
+        "name": "json-generator-connector",
+        "params": {
+          "failOnError": false,
+          "json": "{\n  \"success\": true,\n  \"message\": {{ IF(EQUALTO(message.file.total-count, message.file.skip), CONCAT(\"Processamento do arquivo finalizado. \", message.file.total-count, \" registros enviados nos arquivos.\"), CONCAT(\"Arquivo \", message.file.name, \" em processamento. Já foram processados \", message.file.skip, \" registros.\" )) }},\n  \"file\": {{ message.file }}\n}"
+        },
+        "stepName": "Response",
+        "type": "connector"
+      }
+    ],
+    "Envia evento de envio para a SUSEP (2)": [
+      {
+        "id": "5f03908d-9133-4085-b6b5-b2fc8155d107",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "INFO",
+          "message": "Envia evento de envio para a SUSEP"
+        },
+        "stepName": "enviaSusep",
+        "type": "connector"
+      },
+      {
+        "__documentation__": "",
+        "description": "Document here what this block is supposed to do.",
+        "id": "cc42c721-2d16-4f9d-b0e8-587d16fc1a21",
+        "name": "block-execution-connector",
+        "params": {
+          "onProcess": "cc42c721-2d16-4f9d-b0e8-587d16fc1a21-onProcessTrack"
+        },
+        "stepName": "Publish srogo-reg-monta-arquivo-susep-[layout]",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "session-management-10",
+        "fields": [
+          "file"
+        ],
+        "id": "7f0fb6b1-cebb-4417-9fb3-11ed2fad00c6",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Get file",
+        "type": "session-management"
+      },
+      {
+        "accountLabel": "dgb-internal-object-store-account",
+        "doubleBracesAlias": "object-store-5",
+        "id": "22c881a5-4b2a-4ae7-a6cb-95d73c412c1e",
+        "name": "object-store-connector",
+        "params": {
+          "document": "{\n  $set: {\n    \"finalizado\": true,\n    \"qt_sucesso\": {{ message.file.qt_sucesso }}\n  }\n}",
+          "failOnError": false,
+          "isolated": false,
+          "objectId": "{{ message.file.name }}-{{ message.file.client }}",
+          "objectStore": "ctrl-arq-recebidos-sro-v3",
+          "operation": "UPDATE",
+          "unique": true,
+          "upsert": false
+        },
+        "stepName": "Update - ctrl-arq-recebidos-sro-v3",
+        "type": "connector"
+      },
+      {
+        "id": "6510c4c7-9e1a-45cf-9644-35a58705bcf7",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "INFO",
+          "message": "Update finalizado - ctrl-arq-recebidos-sro-v3 {{ message.$ }}"
+        },
+        "stepName": "Update finalizado - ctrl-arq-recebidos-sro-v3",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "session-management-9",
+        "fields": [
+          "file"
+        ],
+        "id": "3bbab6ca-747c-438e-83f2-2533bb495ead",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Get file",
+        "type": "session-management"
+      },
+      {
+        "accountLabel": "dgb-internal-object-store-account",
+        "doubleBracesAlias": "object-store-4",
+        "id": "e5dded27-cf74-4061-9db5-4f0e5175feab",
+        "name": "object-store-connector",
+        "params": {
+          "failOnError": false,
+          "isolated": false,
+          "objectStore": "{{replica.layout}}-validados",
+          "operation": "DELETE_BY_QUERY",
+          "query": "{\n  \"file.name\": {{ message.file.name }},\n  \"file.client\": {{ message.file.client }}\n}",
+          "unique": true
+        },
+        "stepName": "Exclui layout-validados",
+        "type": "connector"
+      },
+      {
+        "id": "6ae99d79-c482-4d8c-8dab-e27213c56f71",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "INFO",
+          "message": "Exclui {{replica.layout}}-validados: {{ message.$ }}"
+        },
+        "stepName": "Exclui layout-validados",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "json-generator-6",
+        "id": "2f4e58c7-6eae-4bb9-bdce-04b35b94deed",
+        "name": "json-generator-connector",
+        "params": {
+          "failOnError": false,
+          "json": "{\n  \"loopBreak\": true\n}"
+        },
+        "stepName": "loopBreak",
+        "type": "connector"
+      }
+    ],
+    "Envia evento de finalização SUSEP (file.qt_sucesso \u003e 0) (1)": [
+      {
+        "__documentation__": "",
+        "doubleBracesAlias": "event-publisher-3",
+        "id": "cc0fbf83-acc2-424e-8224-98dcb3391458",
+        "name": "event-publisher-connector",
+        "params": {
+          "body": "{\n  \"enviaSusep\": true,\n  \"file\": {{ message.file }},\n  \"metadata\": {\n    \"pipelineName\": {{ metadata.pipeline.name }},\n    \"executionKey\": {{ metadata.execution.key }}\n  }\n}",
+          "eventName": "srogo-reg-monta-arquivo-susep-{{ message.file.layout }}",
+          "showSendEventLog": true,
+          "stopOnError": false
+        },
+        "stepName": "srogo-reg-monta-arquivo-susep-[layout]",
+        "type": "connector"
+      }
+    ],
+    "Foram retornados objetos (3)": [
+      {
+        "id": "23b401fb-1f6b-4a89-8c96-029024f40131",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "INFO",
+          "message": "Foram retornados registos "
+        },
+        "stepName": "Foram retornados registos",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "session-management-4",
+        "fields": [
+          "file",
+          "loopIndex"
+        ],
+        "id": "19157ecb-c063-4418-9243-56570fcfb626",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Get file, loopIndex",
+        "type": "session-management"
+      },
+      {
+        "__documentation__": "",
+        "doubleBracesAlias": "jslt-1",
+        "id": "2f41f33f-8640-4a40-b518-a5f2240490f2",
+        "name": "jslt-connector",
+        "params": {
+          "failOnError": false,
+          "jsltExpr": "def toObject(array, index, result)\n  if($index \u003e= size($array))\n    $result\n  else\n    toObject($array, $index + 1, $result + $array[$index] )\n\nlet condition = .file.\"total-count\" \u003e 0 and (.file.skip + .rowCount) == .file.\"total-count\"\n\nlet layout = .file.layout\n\nlet campos_layout_all = {\n  \"documento\": [ \"data_termino\", \"data_inicio\", \"certificado_codigo\", \"apolice_codigo\", \"codigo_seguradora\" ],\n  \"doc-alteracao\": [ \"alteracao_associada_sequencial\", \"alteracao_sequencial\", \"data_termino\", \"data_inicio\", \"certificado_codigo\", \"apolice_codigo\", \"codigo_seguradora\" ],\n  \"sin-gerador\": [ \"status\", \"tipo_sinistro\", \"grupo_ramo\", \"certificado_codigo\", \"apolice_codigo\", \"codigo_sinistro\", \"codigo_seguradora\" ],\n  \"sin-alteracao\": [ \"alteracao_sinistro_codigo\", \"status\", \"tipo_sinistro\", \"grupo_ramo\", \"certificado_codigo\", \"apolice_codigo\", \"codigo_sinistro\", \"codigo_seguradora\" ],\n  \"bloqueio\": [ \"data_termino\", \"data_inicio\", \"certificado_codigo\", \"apolice_codigo\", \"identificador_movimento\", \"codigo_seguradora\" ],\n  \"exclusao\": [ \"certificado_codigo\", \"apolice_codigo\", \"data_exclusao\", \"motivo_exclusao\", \"identificador_exclusao\", \"codigo_seguradora\" ],\n  \"cosseg-aceito\": [ \"data_termino\", \"data_inicio\", \"certificado_codigo_lider\", \"apolice_codigo_lider\", \"codigo_seguradora_lider\", \"ident_cosseguro_aceito\", \"codigo_seguradora\" ],\n  \"alt-cosseg-aceito\": [ \"data_termino\", \"data_inicio\", \"grupo_ramo\", \"certificado_codigo_lider\", \"apolice_codigo_lider\", \"codigo_seguradora_lider\", \"ident_alt_cosseguro_aceito\", \"ident_cosseguro_aceito\", \"codigo_seguradora\" ],\n  \"sin-cosseg-aceito\": [ \"grupo_ramo\", \"sinistro_lider\", \"certificado_codigo_lider\", \"apolice_codigo_lider\", \"codigo_seguradora_lider\", \"ident_cosseguro_aceito\", \"codigo_sinistro\", \"codigo_seguradora\" ],\n  \"alt-sin-cosseg-aceito\": [ \"data_alteracao_sinistro\", \"grupo_ramo\", \"sinistro_lider\", \"certificado_codigo_lider\", \"apolice_codigo_lider\", \"codigo_seguradora_lider\", \"ident_cosseguro_aceito\", \"codigo_sinistro\", \"codigo_seguradora\" ],\n  \"transferencia\": [ \"processo_sei\", \"data_transferencia\", \"indicacao_tipo\", \"tipo_operacao\", \"codigo_seguradora_cessionaria\", \"codigo_seguradora_cedente\", \"identificador_transferencia\" ],\n  // TBD\n  \"provisao\": [], \n  \"resgates-port\": [], \n  \"ctt-assist\": [],\n  \"ctt-alteracao\": [],\n  \"ctt-at-saldo-dev\": []\n}\n\nlet campos_layout = get-key($campos_layout_all, .file.layout, [])\n\n{\n  \"enviaSusep\": $condition,\n  \"enviaRetorno\": $condition,\n  \"file\": {\n    \"skip\": .file.skip + .rowCount,\n    \"qt_sucesso\": number(.file.qt_sucesso, 0) + size([ for(.data) 1 if(.validation == true) ]),\n    *: .\n  },\n  \"count\": size(.data),\n  \"dadosRetorno\": [ for(.data) \n    let data = .data\n    \n    let dados_layout = toObject([\n      for($campos_layout) \n        let object = if(. == \"grupo_ramo\" and contains($layout, [\"documento\", \"doc-alteracao\"])) \n            $data[0].cobertura_risco_seguro[0] \n          else if(. == \"status\" or (. == \"grupo_ramo\" and contains($layout, [\"sin-gerador\", \"sin-alteracao\", \"alt-cosseg-aceito\", \"sin-cosseg-aceito\", \"alt-sin-cosseg-aceito\"])))\n            $data.coberturas_afetadas[0]\n          else if(. == \"alteracao_associada_sequencial\") \n            $data.alteracao_associada[0]\n          else \n            $data\n          \n        {\n          .: get-key($object, ., \"\")\n        }\n    ], 0, {})\n\n    {\n      \"erros\": if(is-array(.errors)) .errors else null\n    } \n    + $dados_layout + \n    {\n      \"situacao_registro\": if(.validation == true) \"Registrado\" else \"Recusado\",\n      \"uuid\": .data.uuid,\n      \"data_registro\": .data.data_registro,\n      \"data_alteracao\": .data.data_alteracao,\n      \"retificacao_registro\": .data.retificacao_registro,\n    }\n  ],\n  \"dadosSusep\": [ for(.data) .data if(.validation == true)]\n}",
+          "payload": "{{ message.$ }}",
+          "rawMode": false
+        },
+        "stepName": "Prepara payload",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "session-management-5",
+        "fields": [
+          "file"
+        ],
+        "id": "aea88876-9e48-4660-ba10-514f5c3a323c",
+        "name": "",
+        "operation": "PUT",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Put file",
+        "type": "session-management"
+      },
+      {
+        "__documentation__": "",
+        "doubleBracesAlias": "event-publisher-2",
+        "id": "06555cbd-9097-4e6d-8629-d25ccf9fcd85",
+        "name": "event-publisher-connector",
+        "params": {
+          "body": "{\n  \"file\": {{ message.file }},\n  \"envia_arquivo\": {{ message.enviaRetorno }},\n  \"count\": {{ message.count }},\n  \"data\": {{ message.dadosRetorno }},\n  \"metadata\": {\n    \"pipelineName\": {{ metadata.pipeline.name }},\n    \"executionKey\": {{ metadata.execution.key }}\n  }\n}",
+          "eventName": "srogo-reg-envia-retorno-{{ message.file.layout }}",
+          "showSendEventLog": true,
+          "stopOnError": false
+        },
+        "stepName": "srogo-reg-envia-retorno-[layout]",
+        "type": "connector"
+      },
+      {
+        "id": "589df1ba-31ef-452d-92ce-26a05e4a510d",
+        "name": "",
+        "otherwise": "Tem informações para enviar à susep (3)",
+        "stepName": "Choice",
+        "type": "choice",
+        "when": [
+          {
+            "jsonPath": "$.[?(@.dadosSusep.length() == 0 \u0026\u0026 @.enviaSusep == false)]",
+            "target": "Não tem lote para enviar à susep (2)"
+          }
+        ]
+      }
+    ],
+    "Não envia para a SUSEP ainda (3)": [
+      {
+        "id": "2628b04e-fb2a-4978-a97b-39d5622fcc54",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "INFO",
+          "message": "Não envia para a SUSEP ainda "
+        },
+        "stepName": "Não envia para a SUSEP ainda",
+        "type": "connector"
+      }
+    ],
+    "Não houveram sucessos no processamento desse arquivo (1)": [
+      {
+        "doubleBracesAlias": "json-generator-5",
+        "id": "9f8694b0-f8cc-42e2-8a41-774dfcb3c5bd",
+        "name": "json-generator-connector",
+        "params": {
+          "failOnError": false,
+          "json": "{{ message.$ }}"
+        },
+        "stepName": "Keep payload",
+        "type": "connector"
+      }
+    ],
+    "Não há arquivos para processamento (1)": [
+      {
+        "id": "9f16ecac-efef-4c47-a97b-33d7225cd2cb",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "INFO",
+          "message": "Não há arquivos para processamento"
+        },
+        "stepName": "Não há arquivos para processamento",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "json-generator-3",
+        "id": "e195f7f8-9585-4bff-8b63-41f960e24111",
+        "name": "json-generator-connector",
+        "params": {
+          "failOnError": false,
+          "json": "{\n  \"message\": \"Não há arquivos para processamento\"\n}"
+        },
+        "stepName": "Response",
+        "type": "connector"
+      }
+    ],
+    "Não tem lote para enviar à susep (2)": [
+      {
+        "id": "9d9228f2-5677-4692-93bd-aba472be1d84",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "INFO",
+          "message": "Não tem lote para enviar à susep"
+        },
+        "stepName": "Não tem lote para enviar à susep",
+        "type": "connector"
+      }
+    ],
+    "Não é necessário enviar evt de montar arquivo SUSEP (5)": [
+      {
+        "id": "684eae7e-fe87-471e-ba13-086434250a49",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "INFO",
+          "message": "Não é necessário enviar evt de montar arquivo SUSEP "
+        },
+        "stepName": "Não é necessário enviar evt de montar arquivo SUSEP",
+        "type": "connector"
+      }
+    ],
+    "Success - Envia evento de montagem de arquivo (5)": [
+      {
+        "id": "7ac242eb-4578-4225-be63-6950f88aaf14",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "INFO",
+          "message": "Success - Envia evento de montagem de arquivo "
+        },
+        "stepName": "Success - Envia evento de montagem de arquivo",
+        "type": "connector"
+      },
+      {
+        "__documentation__": "",
+        "doubleBracesAlias": "event-publisher-4",
+        "id": "a57a12c4-dbb9-42e9-aa19-2c8258cbf7a0",
+        "name": "event-publisher-connector",
+        "params": {
+          "body": "{\n  \"enviaSusep\": false,\n  \"file\": {{ message.file }},\n  \"data\": {{ message.dadosSusep }},\n  \"metadata\": {\n    \"pipelineName\": {{ metadata.pipeline.name }},\n    \"executionKey\": {{ metadata.execution.key }}\n  }\n}",
+          "eventName": "srogo-reg-monta-arquivo-susep-{{ message.file.layout }}",
+          "showSendEventLog": true,
+          "stopOnError": false
+        },
+        "stepName": "srogo-reg-monta-arquivo-susep-[layout]",
+        "type": "connector"
+      }
+    ],
+    "Tem informações para enviar à susep (3)": [
+      {
+        "id": "acbeff59-3c23-4a88-aed9-6b38053cada7",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "INFO",
+          "message": "Tem informações para enviar à susep"
+        },
+        "stepName": "Tem informações para enviar à susep",
+        "type": "connector"
+      },
+      {
+        "id": "6cff1f6b-6210-4d1a-9d3b-a98e476dd419",
+        "name": "block-execution-connector",
+        "params": {
+          "onProcess": "6cff1f6b-6210-4d1a-9d3b-a98e476dd419-onProcessTrack"
+        },
+        "stepName": "Envia - Rota de dados",
+        "type": "connector"
+      },
+      {
+        "id": "1465543c-5478-42d7-a8a9-c2e1ea2e80db",
+        "name": "block-execution-connector",
+        "params": {
+          "onProcess": "1465543c-5478-42d7-a8a9-c2e1ea2e80db-onProcessTrack"
+        },
+        "stepName": "Envia - Finalização de arquivo",
+        "type": "connector"
+      }
+    ],
+    "bb7f96a0-896b-40a8-86a2-bb6af1a24915-onExceptionTrack": [
+      {
+        "id": "512ec081-4f27-4269-ba2f-7fe00060a00f",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "WARN",
+          "message": "onException - DoWhile {{ message.$ }}"
+        },
+        "stepName": "onException - DoWhile",
+        "type": "connector"
+      }
+    ],
+    "bb7f96a0-896b-40a8-86a2-bb6af1a24915-onProcessTrack": [
+      {
+        "doubleBracesAlias": "session-management-1",
+        "fields": [
+          "loopIndex"
+        ],
+        "id": "957405b1-d4b7-4a24-b964-cc44d58c4cd0",
+        "name": "",
+        "operation": "PUT",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Put loopIndex",
+        "type": "session-management"
+      },
+      {
+        "doubleBracesAlias": "session-management-6",
+        "fields": [
+          "file"
+        ],
+        "id": "94646968-3a69-4d52-9605-e0a4e1428d3e",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Get file",
+        "type": "session-management"
+      },
+      {
+        "accountLabel": "dgb-internal-object-store-account",
+        "doubleBracesAlias": "object-store-1",
+        "id": "a3683b13-762f-4e21-a1bb-e461a20feefd",
+        "name": "object-store-connector",
+        "params": {
+          "failOnError": false,
+          "isolated": false,
+          "limit": "{{global.page-processing-limit-sro-v3}}",
+          "objectStore": "{{replica.layout}}-validados",
+          "operation": "FIND_BY_QUERY",
+          "query": "{\n  \"file.name\": {{ message.file.name }},\n  \"file.client\": {{ message.file.client }}\n}",
+          "skip": "{{ message.file.skip }}",
+          "sort": "{\n  \"seq\": 1\n}",
+          "unique": true
+        },
+        "stepName": "Find layout-validados",
+        "type": "connector"
+      },
+      {
+        "id": "2acd9606-94a7-4c33-8fe4-a1804ee64c1a",
+        "name": "",
+        "otherwise": "Foram retornados objetos (3)",
+        "stepName": "Choice",
+        "type": "choice",
+        "when": [
+          {
+            "jsonPath": "$.[?(@.rowCount == 0)]",
+            "target": "rowcount = 0 (3)"
+          }
+        ]
+      }
+    ],
+    "cc42c721-2d16-4f9d-b0e8-587d16fc1a21-onProcessTrack": [
+      {
+        "id": "2e085a21-7386-4a31-a0a6-45f59e5f38fe",
+        "name": "",
+        "otherwise": "Não houveram sucessos no processamento desse arquivo (1)",
+        "stepName": "Choice",
+        "type": "choice",
+        "when": [
+          {
+            "jsonPath": "$.[?(@.file.qt_sucesso \u003e 0)]",
+            "target": "Envia evento de finalização SUSEP (file.qt_sucesso \u003e 0) (1)"
+          }
+        ]
+      }
+    ],
+    "rowcount = 0 (3)": [
+      {
+        "id": "9b0d6839-4a0d-4125-a0be-cbf24d763e79",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "INFO",
+          "message": "Não há mais registros a serem enviados {{ message.$ }}"
+        },
+        "stepName": "Não há mais registros a serem enviados",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "json-generator-1",
+        "id": "3cd3f59f-9dc6-471b-8a71-6453f5dcf725",
+        "name": "json-generator-connector",
+        "params": {
+          "failOnError": false,
+          "json": "{\n  \"loopBreak\": true\n}"
+        },
+        "stepName": "loopBreak",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "session-management-2",
+        "fields": [
+          "loopIndex"
+        ],
+        "id": "b1949642-fca6-4c3d-bce4-7d8fa25405f5",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Get loopIndex",
+        "type": "session-management"
+      }
+    ],
+    "start": [
+      {
+        "accountLabel": "dgb-internal-object-store-account",
+        "doubleBracesAlias": "object-store-2",
+        "id": "ad86cd94-4421-4805-9b92-633fc2be92bc",
+        "name": "object-store-connector",
+        "params": {
+          "failOnError": false,
+          "isolated": false,
+          "limit": "1",
+          "objectId": "{{ CONCAT(message.file.name, \"-\", message.file.client) }}",
+          "objectStore": "ctrl-arq-recebidos-sro-v3",
+          "operation": "FIND",
+          "skip": "0",
+          "sort": "{\n  \"timeReceived\": 1\n}",
+          "unique": true
+        },
+        "stepName": "Find - ctrl-arq-recebidos-sro-v3",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "json-generator-2",
+        "id": "9720251e-dedc-4cf0-a88a-e14109997b83",
+        "name": "json-generator-connector",
+        "params": {
+          "failOnError": false,
+          "json": "{\n  \"file\": {{ message.data[0] }}\n}"
+        },
+        "stepName": "Define file a ser processado",
+        "type": "connector"
+      },
+      {
+        "id": "92f35518-86c1-4b90-a6cc-9afd868caa72",
+        "name": "",
+        "otherwise": "Arquivo definido (1)",
+        "stepName": "Choice",
+        "type": "choice",
+        "when": [
+          {
+            "jsonPath": "$.[?(@.file == null || @.file.finalizado == true)]",
+            "target": "Não há arquivos para processamento (1)"
+          }
+        ]
+      }
+    ]
+  },
+  "folderId": "4c0bcf92-e7f1-4539-8667-c17df92e894a",
+  "hasAlert": null,
+  "id": "8675be97-d8e5-4373-8e6a-25dca00e8f8d",
+  "inSpec": {},
+  "lastModified": 1771533254755,
+  "metadata": {
+    "componentsCount": 50,
+    "connectedOnFlowComponentsCount": 50,
+    "createdAt": 1771533254695,
+    "disconnectedFlowSpecs": [],
+    "hasMocks": false,
+    "hasTestCases": false,
+    "isUsingApiTrigger": false,
+    "isUsingMcpServerTrigger": false,
+    "mcpServerTriggerTools": [],
+    "restApiTriggerRoutes": [],
+    "stepsDocumentations": {
+      "trigger": ""
+    },
+    "suggestedComponentsIds": [],
+    "useDisconnectedFlowSpecs": true,
+    "usedComponents": {
+      "block-execution-connector": 15,
+      "choice": 63,
+      "do-while-connector": 1,
+      "event-publisher-connector": 7,
+      "jolt-connector-v2": 1,
+      "jslt-connector": 1,
+      "json-generator-connector": 63,
+      "log-connector": 8191,
+      "object-store-connector": 31,
+      "session-management": 1023
+    }
+  },
+  "name": "srogo-reg-controla-processamento",
+  "observation": null,
+  "outSpec": {},
+  "parameterizedReplica": "sro-v3-layouts",
+  "previewName": "ff9b9230-b9dd-49f7-9473-eb0eb64efa33.jpg",
+  "previewURL": null,
+  "projectId": "3336e950-3c4d-4ef2-8027-e4c0b859e664",
+  "projectName": "SRO v3 - Registradora",
+  "realm": {
+    "cluster": "digibee-production-1",
+    "companyName": "Demo",
+    "description": "Demo",
+    "extraLicensesForUsageLimit": 0,
+    "id": "d23315e7-0136-4515-a645-d9e5809d6d7e",
+    "legalRegion": "BR",
+    "licenseModel": "CONSUMPTION_BASED_MODEL",
+    "licenseTotal": 100,
+    "licenseTotalWithExtraLicenses": 100,
+    "name": "demo",
+    "oldPermissionRevocationDate": 1657827058329,
+    "oldPermissionRevoked": true
+  },
+  "scopes": null,
+  "security": false,
+  "thumbnailName": null,
+  "thumbnailURL": null,
+  "triggerCategory": "Messaging and Events",
+  "triggerSpec": {
+    "allowRedelivery": false,
+    "eventName": "srogo-reg-controla-processamento-{{replica.layout}}",
+    "expiration": "21564000",
+    "name": "event",
+    "timeout": "900000",
+    "type": "event"
+  },
+  "versionMajor": 1,
+  "versionMinor": 0
+}

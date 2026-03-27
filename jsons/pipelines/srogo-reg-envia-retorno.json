@@ -1,0 +1,853 @@
+{
+  "alert": null,
+  "apiExposed": false,
+  "canvasVersion": 2,
+  "configurations": [
+    {
+      "cooldownPeriod": 60,
+      "id": "9155cdff-cef2-433f-a19a-41f29c49fc0f",
+      "versionMajor": 1,
+      "versionMinor": 0
+    },
+    {
+      "cooldownPeriod": null,
+      "id": "016eeb35-178a-4668-90a8-7520a3e8437c",
+      "versionMajor": 1,
+      "versionMinor": 0
+    },
+    {
+      "cooldownPeriod": 60,
+      "id": "8c61b04d-1f3c-4d34-a856-203c3777f6fa",
+      "versionMajor": 1,
+      "versionMinor": 0
+    },
+    {
+      "cooldownPeriod": null,
+      "id": "7efcae95-beb4-41c0-ad65-956345b831c2",
+      "versionMajor": 1,
+      "versionMinor": 0
+    },
+    {
+      "cooldownPeriod": 60,
+      "id": "23253ada-adc1-415b-a30b-4ed644fd34fc",
+      "versionMajor": 1,
+      "versionMinor": 0
+    },
+    {
+      "cooldownPeriod": null,
+      "id": "3e808eaa-d01c-41a4-b82a-d1f3e4c81905",
+      "versionMajor": 1,
+      "versionMinor": 0
+    }
+  ],
+  "counters": {
+    "capsules": 0,
+    "steps": 5,
+    "subFlows": 1
+  },
+  "dependencies": null,
+  "description": "6. Pipeline multi instância que envia arquivo de retorno dos registros que foram validados ou não, para a origem (SFTP). \nSROGo v1.9 (evt-envia-arq-retorno-multi-sro-v3)",
+  "disabled": false,
+  "draft": false,
+  "flowSpec": {
+    "55484c35-7c3f-4a8b-9651-c3f48bdb3f85-onProcessTrack": [
+      {
+        "doubleBracesAlias": "session-management-8",
+        "fields": [
+          "envia_arquivo",
+          "file",
+          "fileName",
+          "seq"
+        ],
+        "id": "ab6df49a-a922-4e95-bf07-46e1c0f8c239",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Get envia_arquivo, file, fileName, seq",
+        "type": "session-management"
+      },
+      {
+        "id": "7c171cb4-dcfc-414c-bfff-61d5c3ce9b8a",
+        "name": "",
+        "otherwise": "Segue fluxo (1)",
+        "stepName": "Choice",
+        "type": "choice",
+        "when": [
+          {
+            "jsonPath": "$.[?(@.envia_arquivo == true)]",
+            "target": "Deletar arquivo pasta processando (1)"
+          }
+        ]
+      }
+    ],
+    "617c330d-abdc-4218-820e-4ac8d1716072-onExceptionTrack": [
+      {
+        "id": "dd838e9c-906c-4237-bfaa-f33c688353a9",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "WARN",
+          "message": "onException - Foreach - Append {{ message.$ }}"
+        },
+        "stepName": "onException - Foreach - Append",
+        "type": "connector"
+      }
+    ],
+    "617c330d-abdc-4218-820e-4ac8d1716072-onProcessTrack": [
+      {
+        "doubleBracesAlias": "session-management-6",
+        "fields": [
+          "fileName",
+          "envia_arquivo",
+          "seq",
+          "count"
+        ],
+        "id": "74594809-94a3-4fc0-af4a-12c8d8698ab0",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Get fileName, envia_arquivo e seq",
+        "type": "session-management"
+      },
+      {
+        "doubleBracesAlias": "jolt-v2-2",
+        "id": "db0c3e2b-3904-4d96-8402-a90d4a12334b",
+        "name": "jolt-connector-v2",
+        "params": {
+          "exprReference": false,
+          "failOnError": false,
+          "joltExpr": "[\n  {\n    \"operation\": \"shift\",\n    \"spec\": {\n      \"fileName\": \"\u0026\",\n      \"envia_arquivo\": \"\u0026\",\n      \"seq\": \"\u0026\",\n      \"count\": \"\u0026\",\n      \"*\": \"data.\u0026\"\n    }\n  }\n]"
+        },
+        "stepName": "Group data",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "file-writer-4",
+        "id": "2736cf1b-def2-4696-9a57-94d1f9e3c914",
+        "name": "file-writer-connector",
+        "params": {
+          "charset": "UTF-8",
+          "coalesce": false,
+          "endOfLinePolicy": "windows",
+          "failOnError": false,
+          "fileExistsPolicy": "append",
+          "fileName": "{{ message.fileName }}",
+          "inputData": "{{ CONCAT(TOSTRING( message.data ), IF( AND(message.envia_arquivo, EQUALTO( message.seq, message.count )), \"\", \",\" )) }}",
+          "isBinary": false
+        },
+        "stepName": "Append",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "session-management-10",
+        "fields": [
+          "seq"
+        ],
+        "id": "7486a6d7-aa9a-4e4e-a0e3-758645064a0c",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Get seq",
+        "type": "session-management"
+      },
+      {
+        "doubleBracesAlias": "jslt-1",
+        "id": "7866e9f2-91e2-47f4-96f4-d52ff74df469",
+        "name": "jslt-connector",
+        "params": {
+          "failOnError": false,
+          "jsltExpr": "{ \n  \"seq\": number(.seq, 1) + 1,\n  *: .\n}",
+          "payload": "{{ message.$ }}",
+          "rawMode": false
+        },
+        "stepName": "Inc seq",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "session-management-11",
+        "fields": [
+          "seq"
+        ],
+        "id": "3eab2bed-ff8e-4269-8eb2-85f68c6f024c",
+        "name": "",
+        "operation": "PUT",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Put seq",
+        "type": "session-management"
+      }
+    ],
+    "64c11425-a254-47bb-9d03-4d94ce7d83f1-onExceptionTrack": [
+      {
+        "id": "33890dd2-1eb3-4bea-bb94-486c85760f3c",
+        "name": "throw-error-connector",
+        "params": {
+          "customError": "{\n  \"success\": false,\n  \"details\": {{ message.$ }}\n}",
+          "customErrorEnabled": true
+        },
+        "stepName": "Throw Error",
+        "type": "connector"
+      }
+    ],
+    "64c11425-a254-47bb-9d03-4d94ce7d83f1-onProcessTrack": [
+      {
+        "__documentation__": "",
+        "doubleBracesAlias": "digibee-storage-1",
+        "id": "3c480c99-6981-4fb6-a112-4fab4c94fce9",
+        "name": "digibee-storage-connector",
+        "params": {
+          "failOnError": false,
+          "fileName": "{{ message.fileName }}",
+          "operation": "download",
+          "pageSize": "",
+          "pageToken": "",
+          "remoteDirectory": "{{ CONCAT(\"srogo/clientes/\", message.file.client, \"/processando\") }}",
+          "remoteFileName": "{{ message.fileName }}",
+          "showFileLink": false
+        },
+        "stepName": "Download",
+        "type": "connector"
+      },
+      {
+        "id": "216bff88-f53e-497f-a203-e9813cb93519",
+        "name": "",
+        "otherwise": "Erro no download (1)",
+        "stepName": "Choice",
+        "type": "choice",
+        "when": [
+          {
+            "jsonPath": "$.[?(@.success == true)]",
+            "target": "Download com sucesso (1)"
+          }
+        ]
+      }
+    ],
+    "Deletar arquivo pasta processando (1)": [
+      {
+        "id": "fd170c32-d29d-46cf-add3-690a612ca957",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "INFO",
+          "message": "Deletar arquivo pasta 'processando' {{ message.$ }}"
+        },
+        "stepName": "Deletar arquivo pasta processando",
+        "type": "connector"
+      },
+      {
+        "__documentation__": "",
+        "doubleBracesAlias": "digibee-storage-3",
+        "id": "feefbbe8-d5d2-4b30-a6b2-2765e9e34df9",
+        "name": "digibee-storage-connector",
+        "params": {
+          "failOnError": false,
+          "operation": "delete",
+          "pageSize": "",
+          "pageToken": "",
+          "remoteDirectory": "{{ CONCAT(\"srogo/clientes/\", message.file.client, \"/processando\") }}",
+          "remoteFileName": "{{ message.fileName }}",
+          "showFileLink": false
+        },
+        "stepName": "Delete /processando",
+        "type": "connector"
+      },
+      {
+        "id": "43aed5f5-8258-4fb8-a8d0-3d5d1beb9678",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "INFO",
+          "message": "Delete result: {{ message.$ }}"
+        },
+        "stepName": "Delete result",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "session-management-5",
+        "fields": [
+          "urlGenerated"
+        ],
+        "id": "bfd05170-94e8-4a13-9be8-5f4c4bf9e2b7",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Get urlGenerated",
+        "type": "session-management"
+      },
+      {
+        "doubleBracesAlias": "json-generator-3",
+        "id": "0e3823ed-9a50-4164-b554-7c8c539227d6",
+        "name": "json-generator-connector",
+        "params": {
+          "failOnError": false,
+          "json": "{\n  \"success\": true,\n  \"message\": \"Arquivo de retorno entregue com sucesso!\",\n  \"details\": {{ step.upload }}\n}"
+        },
+        "stepName": "Retorno",
+        "type": "connector"
+      }
+    ],
+    "Download com sucesso (1)": [
+      {
+        "id": "7966b96c-9d5e-471e-9635-223e57036509",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "INFO",
+          "message": "Download do arquivo com sucesso {{ message.$ }}"
+        },
+        "stepName": "Download do arquivo com sucesso",
+        "type": "connector"
+      }
+    ],
+    "Erro no download (1)": [
+      {
+        "id": "75463028-1df8-40f0-852c-de0b05a59fb4",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "WARN",
+          "message": "Erro no download - Iniciar arquivo {{ message.$ }}"
+        },
+        "stepName": "Erro no download",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "session-management-4",
+        "fields": [
+          "fileName"
+        ],
+        "id": "d1a8e5f0-9866-4453-af67-77985430eeea",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Get fileName",
+        "type": "session-management"
+      },
+      {
+        "doubleBracesAlias": "file-writer-2",
+        "id": "53ff930a-da68-4a52-b633-82f833e3d54c",
+        "name": "file-writer-connector",
+        "params": {
+          "charset": "UTF-8",
+          "coalesce": false,
+          "endOfLinePolicy": "windows",
+          "failOnError": false,
+          "fileExistsPolicy": "append",
+          "fileName": "{{ message.fileName }}",
+          "inputData": "{{ CONCAT(\"{ \\\"id_lote\\\": \\\"\", UUID(), \"\\\", \\\"registros\\\": [\") }}",
+          "isBinary": false
+        },
+        "stepName": "Inicia arquivo",
+        "type": "connector"
+      }
+    ],
+    "Finalizou montagem - Envia arquivo (1)": [
+      {
+        "id": "93ca2839-e71c-4e85-bf30-df660e095578",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "INFO",
+          "message": "Finalizou montagem - Envia arquivo {{ message.$ }}"
+        },
+        "stepName": "Finalizou montagem - Envia arquivo",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "file-writer-3",
+        "id": "44a434cc-c027-45f5-bf8e-d5acb9257a53",
+        "name": "file-writer-connector",
+        "params": {
+          "charset": "UTF-8",
+          "coalesce": false,
+          "endOfLinePolicy": "windows",
+          "failOnError": false,
+          "fileExistsPolicy": "append",
+          "fileName": "{{ message.fileName }}",
+          "inputData": "\"]}\"",
+          "isBinary": false
+        },
+        "stepName": "Finaliza arquivo",
+        "type": "connector"
+      }
+    ],
+    "Nâo finalizou montagem (1)": [
+      {
+        "id": "58016661-b986-4a3b-8539-09d92194f2d4",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "INFO",
+          "message": "Nâo finalizou montagem "
+        },
+        "stepName": "Nâo finalizou montagem",
+        "type": "connector"
+      }
+    ],
+    "Segue fluxo (1)": [
+      {
+        "doubleBracesAlias": "json-generator-2",
+        "id": "14ca6371-93e8-4aad-9291-c80a09515d97",
+        "name": "json-generator-connector",
+        "params": {
+          "failOnError": false,
+          "json": "{\n  \"success\": true,\n  \"message\": \"O arquivo de retorno segue em processamento!\",\n  \"qt_processado\": {{ SUBTRACT(message.seq, 1) }},\n  \"details\": {{  step.upload }}\n}"
+        },
+        "stepName": "Segue",
+        "type": "connector"
+      }
+    ],
+    "Success false (2)": [
+      {
+        "id": "aff799e1-560e-4100-a32e-423c57654615",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "INFO",
+          "message": "Success false {{ message.$ }}"
+        },
+        "stepName": "Success false",
+        "type": "connector"
+      },
+      {
+        "id": "ed77def7-7283-4d59-aa7d-80117e67a3c0",
+        "name": "throw-error-connector",
+        "params": {
+          "customError": "{\n  \"success\": false,\n  \"message\": \"Erro na validação de campos\",\n  \"payload\": {{ message.validation }}\n}",
+          "customErrorEnabled": true
+        },
+        "stepName": "Throw Error",
+        "type": "connector"
+      }
+    ],
+    "Success true - validation (2)": [
+      {
+        "id": "902b4d97-3255-42ab-9a35-75d915e1868c",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "INFO",
+          "message": "Success true - Capsule field validation {{ message.$ }}"
+        },
+        "stepName": "Success true - Capsule field validation",
+        "type": "connector"
+      }
+    ],
+    "Upload com erro (1)": [
+      {
+        "id": "6e4dd514-8c6c-44d7-b9c7-b7d1a9a42cf4",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "WARN",
+          "message": "Upload com erro {{ message.$ }}"
+        },
+        "stepName": "Upload com erro",
+        "type": "connector"
+      },
+      {
+        "id": "bd8ed902-64c1-4d60-aef4-7fc1dc753446",
+        "name": "throw-error-connector",
+        "params": {
+          "customError": "{\n  \"success\": false,\n  \"payload\": {{ message.$ }}\n}",
+          "customErrorEnabled": true
+        },
+        "stepName": "Throw Error",
+        "type": "connector"
+      }
+    ],
+    "Upload com sucesso (1)": [
+      {
+        "id": "21eca1eb-8d0d-4674-80fd-cc33ac8714a0",
+        "name": "log-connector",
+        "params": {
+          "logLevel": "INFO",
+          "message": "Upload com sucesso {{ message.$ }}"
+        },
+        "stepName": "Upload com sucesso",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "session-management-3",
+        "fields": [
+          "urlGenerated"
+        ],
+        "id": "39e220a4-452a-4c70-9332-51d4430bb1ba",
+        "name": "",
+        "operation": "PUT",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Put urlGenerated",
+        "type": "session-management"
+      },
+      {
+        "id": "55484c35-7c3f-4a8b-9651-c3f48bdb3f85",
+        "name": "block-execution-connector",
+        "params": {
+          "onProcess": "55484c35-7c3f-4a8b-9651-c3f48bdb3f85-onProcessTrack"
+        },
+        "stepName": "Retorno",
+        "type": "connector"
+      }
+    ],
+    "bbaea8ff-f0eb-4fb9-8983-65799b8b8b9b-onExceptionTrack": [
+      {
+        "id": "b365a55f-3c3d-46e3-a8fd-170bce403e19",
+        "name": "throw-error-connector",
+        "params": {
+          "customError": "{\n  \"success\": false,\n  \"details\": {{ message.$ }}\n}",
+          "customErrorEnabled": true
+        },
+        "stepName": "Throw Error",
+        "type": "connector"
+      }
+    ],
+    "bbaea8ff-f0eb-4fb9-8983-65799b8b8b9b-onProcessTrack": [
+      {
+        "doubleBracesAlias": "session-management-7",
+        "fields": [
+          "envia_arquivo",
+          "fileName"
+        ],
+        "id": "7044c46a-0a3f-4ceb-a0de-5f4934854eaf",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Get envia_arquivo, fileName",
+        "type": "session-management"
+      },
+      {
+        "id": "46f12e3b-a88c-429a-89e7-8a5593603464",
+        "name": "",
+        "otherwise": "Nâo finalizou montagem (1)",
+        "stepName": "Choice",
+        "type": "choice",
+        "when": [
+          {
+            "jsonPath": "$.[?(@.envia_arquivo == true)]",
+            "target": "Finalizou montagem - Envia arquivo (1)"
+          }
+        ]
+      }
+    ],
+    "e0eea3ca-b716-4c07-ae9b-7d8bb4b5d5f6-onExceptionTrack": [
+      {
+        "id": "1246e880-94d9-4485-86e1-9871d7509382",
+        "name": "throw-error-connector",
+        "params": {
+          "customError": "{\n  \"success\": false,\n  \"details\": {{ message.$ }}\n}",
+          "customErrorEnabled": true
+        },
+        "stepName": "Throw Error",
+        "type": "connector"
+      }
+    ],
+    "e0eea3ca-b716-4c07-ae9b-7d8bb4b5d5f6-onProcessTrack": [
+      {
+        "doubleBracesAlias": "json-validator-v2-1",
+        "id": "c3b2124f-4718-4fff-acda-49a6c45bfd6a",
+        "name": "validator-connector-v2",
+        "params": {
+          "detectDraftVersion": true,
+          "failOnError": false,
+          "jsonPayload": "{{ message.$ }}",
+          "jsonSchema": "{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"title\": \"Arquivo Processado\",\n  \"type\": \"object\",\n  \"properties\": {\n    \"dados\": {\n      \"type\": \"array\",\n      \"description\": \"Dados do registro processado.\",\n      \"items\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"situacao_registro\": {\n            \"type\": \"string\"\n          },\n          \"data_registro\": {\n            \"type\": [\n              \"string\",\n              \"null\"\n            ],\n            \"format\": \"date-time\"\n          },\n          \"data_alteracao\": {\n            \"type\": [\n              \"string\",\n              \"null\"\n            ],\n            \"format\": \"date-time\"\n          },\n          \"retificacao_registro\": {\n            \"type\": [\n              \"boolean\",\n              \"null\"\n            ]\n          },\n          \"erros\": {\n            \"type\": \"array\",\n            \"description\": \"Lista de erros encontrados (opcional).\",\n            \"items\": {\n              \"type\": \"object\",\n              \"properties\": {\n                \"bloco\": {\n                  \"type\": \"string\"\n                },\n                \"campo\": {\n                  \"type\": \"string\"\n                },\n                \"valor\": {\n                  \"type\": \"string\"\n                },\n                \"erros\": {\n                  \"type\": \"array\",\n                  \"items\": {\n                    \"type\": \"object\",\n                    \"properties\": {\n                      \"codigo\": {\n                        \"type\": \"string\"\n                      },\n                      \"mensagem\": {\n                        \"type\": \"string\"\n                      }\n                    },\n                    \"required\": [\n                      \"codigo\",\n                      \"mensagem\"\n                    ]\n                  }\n                }\n              },\n              \"required\": [\n                \"bloco\",\n                \"campo\",\n                \"erros\"\n              ]\n            }\n          }\n        },\n        \"required\": [\n          \"situacao_registro\"\n        ]\n      }      \n    },\n    \"file\": {\n      \"type\": \"object\",\n      \"description\": \"Informações do arquivo processado.\",\n      \"properties\": {\n        \"name\": {\n          \"type\": \"string\"\n        },\n        \"zipFileName\": {\n          \"type\": \"string\"\n        },\n        \"folder\": {\n          \"type\": \"string\"\n        },\n        \"client\": {\n          \"type\": \"string\"\n        },\n        \"extension\": {\n          \"type\": \"string\"\n        },\n        \"contentType\": {\n          \"type\": \"string\"\n        },\n        \"size\": {\n          \"type\": \"integer\",\n          \"minimum\": 0\n        },\n        \"timeReceived\": {\n          \"type\": \"string\",\n          \"format\": \"date-time\"\n        },\n        \"layout\": {\n          \"type\": \"string\"\n        }\n      },\n      \"required\": [\n        \"name\",\n        \"zipFileName\",\n        \"folder\",\n        \"client\",\n        \"extension\",\n        \"contentType\",\n        \"size\",\n        \"timeReceived\",\n        \"layout\"\n      ]\n    },\n    \"fileName\": {\n      \"type\": \"string\",\n      \"description\": \"Nome do arquivo de retorno.\"\n    }\n  },\n  \"required\": [\n    \"file\",\n    \"fileName\"\n  ]\n}",
+          "simplifyResults": true
+        },
+        "stepName": "Validator V2 (JSON Schema)",
+        "type": "connector"
+      },
+      {
+        "id": "da17b7bb-4c30-4baa-a41a-a857451489fb",
+        "name": "",
+        "otherwise": "Success true - validation (2)",
+        "stepName": "Choice",
+        "type": "choice",
+        "when": [
+          {
+            "jsonPath": "$.[?(@.success == false)]",
+            "target": "Success false (2)"
+          }
+        ]
+      }
+    ],
+    "start": [
+      {
+        "doubleBracesAlias": "jolt-v2-1",
+        "id": "ecdfd260-ec9d-46b6-881e-90ff4b178704",
+        "name": "jolt-connector-v2",
+        "params": {
+          "exprReference": false,
+          "failOnError": false,
+          "joltExpr": "[\n  {\n    \"operation\": \"default\",\n    \"spec\": {\n      \"errors\": []\n    }\n  }\n]\n"
+        },
+        "stepName": "Default fields",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "json-generator-1",
+        "id": "4d045d93-fe59-4207-bda1-469349f93571",
+        "name": "json-generator-connector",
+        "params": {
+          "failOnError": false,
+          "json": "{\n  \"dados\": {{ DEFAULT( message.data, NEWEMPTYOBJECT() ) }},\n  \"file\": {{ DEFAULT( message.file, NEWEMPTYOBJECT() ) }},\n  \"count\": {{ DEFAULT( message.count, {{global.page-processing-limit-sro-v3}} ) }},\n  \"seq\": 1,\n  \"fileName\": \"\",\n  \"envia_arquivo\": {{ message.envia_arquivo }}\n}"
+        },
+        "stepName": "Define body",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "json-transformer-1",
+        "id": "5709a2ad-3b57-4a45-9b0d-075a547fabbe",
+        "name": "json-transformer-connector",
+        "params": {
+          "actions": "[{\"desc\":\"Description\",\"type\":\"edit\",\"props\":[{\"root\":true,\"keyValueStringEdit\":\"{\\\"fileName\\\":\\\"{{ REPLACE(message.file.name, message.file.layoutKey, CONCAT(message.file.layoutKey, \\\\\\\"RET\\\\\\\")) }}\\\"}\"},{\"root\":false,\"keyValueStringEdit\":\"{\\\"valor\\\":\\\"{{ TOSTRING(item.valor) }}\\\"}\",\"path\":\"dados.erros\"}]}]",
+          "failOnError": false
+        },
+        "stepName": "Define fileName",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "session-management-1",
+        "fields": [
+          "file",
+          "fileName",
+          "envia_arquivo",
+          "dados",
+          "seq",
+          "count"
+        ],
+        "id": "6dfb0f3b-e7b7-4f9c-9107-a4dbd1710b23",
+        "name": "",
+        "operation": "PUT",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Put dados, file, fileName e envia_arquivo",
+        "type": "session-management"
+      },
+      {
+        "id": "e0eea3ca-b716-4c07-ae9b-7d8bb4b5d5f6",
+        "name": "block-execution-connector",
+        "params": {
+          "onException": "e0eea3ca-b716-4c07-ae9b-7d8bb4b5d5f6-onExceptionTrack",
+          "onProcess": "e0eea3ca-b716-4c07-ae9b-7d8bb4b5d5f6-onProcessTrack"
+        },
+        "stepName": "Validação de campos",
+        "type": "connector"
+      },
+      {
+        "id": "64c11425-a254-47bb-9d03-4d94ce7d83f1",
+        "name": "block-execution-connector",
+        "params": {
+          "onException": "64c11425-a254-47bb-9d03-4d94ce7d83f1-onExceptionTrack",
+          "onProcess": "64c11425-a254-47bb-9d03-4d94ce7d83f1-onProcessTrack"
+        },
+        "stepName": "Download arquivo",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "session-management-2",
+        "fields": [
+          "fileName",
+          "envia_arquivo",
+          "dados"
+        ],
+        "id": "566dd67a-3d92-45d2-b463-3bc9d7443729",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Get dados, fileName e envia_arquivo",
+        "type": "session-management"
+      },
+      {
+        "doubleBracesAlias": "json-transformer-2",
+        "id": "2440d037-6450-420a-bf97-23288a7bb5be",
+        "name": "json-transformer-connector",
+        "params": {
+          "actions": "[{\"desc\":\"Description\",\"type\":\"remove-prop-with-condition\",\"props\":[{\"root\":false,\"keyValueToRemovePropWithCondition\":\"{\\\"erros\\\":\\\"{{ OR(NOT(ISARRAY(item.erros)), LESSTHAN( SIZE(item.erros), 1)) }}\\\"}\",\"path\":\"dados\"}]}]",
+          "failOnError": false
+        },
+        "stepName": "Remove array erros se vazio",
+        "type": "connector"
+      },
+      {
+        "id": "617c330d-abdc-4218-820e-4ac8d1716072",
+        "name": "for-each-connector",
+        "params": {
+          "failOnError": false,
+          "itemIdentifier": "",
+          "jsonPath": "$.dados[*]",
+          "onException": "617c330d-abdc-4218-820e-4ac8d1716072-onExceptionTrack",
+          "onProcess": "617c330d-abdc-4218-820e-4ac8d1716072-onProcessTrack",
+          "parallel": false
+        },
+        "stepName": "For Each",
+        "type": "connector"
+      },
+      {
+        "id": "bbaea8ff-f0eb-4fb9-8983-65799b8b8b9b",
+        "name": "block-execution-connector",
+        "params": {
+          "onException": "bbaea8ff-f0eb-4fb9-8983-65799b8b8b9b-onExceptionTrack",
+          "onProcess": "bbaea8ff-f0eb-4fb9-8983-65799b8b8b9b-onProcessTrack"
+        },
+        "stepName": "Finaliza arquivo",
+        "type": "connector"
+      },
+      {
+        "doubleBracesAlias": "session-management-9",
+        "fields": [
+          "envia_arquivo",
+          "fileName",
+          "file"
+        ],
+        "id": "5baf2fb3-3840-4a93-86f0-8b45c85e1264",
+        "name": "",
+        "operation": "GET",
+        "params": {},
+        "scoped": false,
+        "sessionType": "LOCAL",
+        "stepName": "Get envia_arquivo, fileName e file",
+        "type": "session-management"
+      },
+      {
+        "__documentation__": "",
+        "doubleBracesAlias": "upload",
+        "id": "be74098e-a484-41c6-81d0-9d39e0da8f01",
+        "name": "digibee-storage-connector",
+        "params": {
+          "expirationMillis": "86400000",
+          "failOnError": false,
+          "fileName": "{{ message.fileName }}",
+          "operation": "upload",
+          "pageSize": "",
+          "pageToken": "",
+          "remoteDirectory": "{{ CONCAT(\"srogo/clientes/\", message.file.client, IF( message.envia_arquivo, \"/retornos\", \"/processando\" )) }}",
+          "remoteFileName": "{{ message.fileName }}",
+          "showFileLink": true
+        },
+        "stepName": "Upload",
+        "type": "connector"
+      },
+      {
+        "id": "a86c2f49-5013-4551-9413-c8cd921fc859",
+        "name": "",
+        "otherwise": "Upload com erro (1)",
+        "stepName": "Choice",
+        "type": "choice",
+        "when": [
+          {
+            "jsonPath": "$.[?(@.success == true)]",
+            "target": "Upload com sucesso (1)"
+          }
+        ]
+      }
+    ]
+  },
+  "folderId": "4c0bcf92-e7f1-4539-8667-c17df92e894a",
+  "hasAlert": null,
+  "id": "602ba4ce-23f4-40f3-a1c9-7c22d1ceb688",
+  "inSpec": {},
+  "lastModified": 1771539168564,
+  "metadata": {
+    "componentsCount": 53,
+    "connectedOnFlowComponentsCount": 52,
+    "createdAt": 1771533845849,
+    "disconnectedFlowSpecs": [
+      {
+        "flowSpec": {
+          "disconnected-start:f7e44d94-6d83-4331-a4d7-dfea0a48611b": [
+            {
+              "doubleBracesAlias": "file-writer-1",
+              "id": "2236f875-3fa8-401c-aeb3-4c0eef3b0788",
+              "name": "file-writer-connector",
+              "params": {
+                "charset": "UTF-8",
+                "coalesce": false,
+                "endOfLinePolicy": "windows",
+                "failOnError": false,
+                "fileExistsPolicy": "append",
+                "fileName": "{{ message.fileName }}",
+                "inputData": "{{ CONCAT(TOSTRING( message.dados ), IF( message.envia_arquivo, \"\", \",\" )) }}",
+                "isBinary": false
+              },
+              "stepName": "Append",
+              "type": "connector"
+            }
+          ]
+        },
+        "parentId": "root",
+        "type": "root"
+      }
+    ],
+    "hasMocks": false,
+    "hasTestCases": false,
+    "isUsingApiTrigger": false,
+    "isUsingMcpServerTrigger": false,
+    "mcpServerTriggerTools": [],
+    "restApiTriggerRoutes": [],
+    "stepsDocumentations": {
+      "trigger": ""
+    },
+    "suggestedComponentsIds": [],
+    "useDisconnectedFlowSpecs": true,
+    "usedComponents": {
+      "block-execution-connector": 15,
+      "choice": 31,
+      "digibee-storage-connector": 7,
+      "file-writer-connector": 15,
+      "for-each-connector": 1,
+      "jolt-connector-v2": 3,
+      "jslt-connector": 1,
+      "json-generator-connector": 7,
+      "json-transformer-connector": 3,
+      "log-connector": 2047,
+      "session-management": 2047,
+      "throw-error-connector": 31,
+      "validator-connector-v2": 1
+    }
+  },
+  "name": "srogo-reg-envia-retorno",
+  "observation": null,
+  "outSpec": {},
+  "parameterizedReplica": "sro-v3-layouts",
+  "previewName": "82fef150-5252-4948-9a36-4c2076dde2f2.jpg",
+  "previewURL": null,
+  "projectId": "3336e950-3c4d-4ef2-8027-e4c0b859e664",
+  "projectName": "SRO v3 - Registradora",
+  "realm": {
+    "cluster": "digibee-production-1",
+    "companyName": "Demo",
+    "description": "Demo",
+    "extraLicensesForUsageLimit": 0,
+    "id": "d23315e7-0136-4515-a645-d9e5809d6d7e",
+    "legalRegion": "BR",
+    "licenseModel": "CONSUMPTION_BASED_MODEL",
+    "licenseTotal": 100,
+    "licenseTotalWithExtraLicenses": 100,
+    "name": "demo",
+    "oldPermissionRevocationDate": 1657827058329,
+    "oldPermissionRevoked": true
+  },
+  "scopes": null,
+  "security": false,
+  "thumbnailName": null,
+  "thumbnailURL": null,
+  "triggerCategory": "Messaging and Events",
+  "triggerSpec": {
+    "allowRedelivery": false,
+    "eventName": "srogo-reg-envia-retorno-{{replica.layout}}",
+    "expiration": "21564000",
+    "name": "event",
+    "timeout": "900000",
+    "type": "event"
+  },
+  "versionMajor": 1,
+  "versionMinor": 0
+}
